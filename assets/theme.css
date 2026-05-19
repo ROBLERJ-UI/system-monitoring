@@ -1,0 +1,217 @@
+:root {
+  /* Default Light Theme Variables (matched to existing files) */
+  --navy: #1a3a6b;
+  --navy-dark: #0f2557;
+  --gold: #c9a227;
+  --gold-light: #e8c547;
+  --white: #fff;
+  --off-white: #f4f6fb;
+  --gray-100: #eef1f7;
+  --gray-200: #dde2ef;
+  --gray-400: #9aa3bb;
+  --gray-600: #4a5578;
+  --gray-800: #1e2642;
+}
+
+[data-theme="dark"] {
+  --navy: #0f172a !important;
+  --navy-dark: #020617 !important;
+  --gold: #d4af37 !important;
+  --gold-light: #f1c40f !important;
+  --white: #1e293b !important;
+  --off-white: #0f172a !important;
+  --gray-100: #334155 !important;
+  --gray-200: #475569 !important;
+  --gray-400: #94a3b8 !important;
+  --gray-600: #cbd5e1 !important;
+  --gray-800: #f8fafc !important;
+}
+
+/* Global Transitions */
+body {
+  transition: background-color 0.3s, color 0.3s !important;
+}
+
+/* Fix for specific elements that might use hardcoded white */
+[data-theme="dark"] body {
+  background-color: var(--off-white) !important;
+  color: var(--gray-800) !important;
+}
+
+[data-theme="dark"] .card, 
+[data-theme="dark"] .stat-card, 
+[data-theme="dark"] .lab-card, 
+[data-theme="dark"] .software-card, 
+[data-theme="dark"] .history-card, 
+[data-theme="dark"] .summary-card, 
+[data-theme="dark"] .welcome-card, 
+[data-theme="dark"] .login-card,
+[data-theme="dark"] .register-card,
+[data-theme="dark"] .modal, 
+[data-theme="dark"] .fb-modal, 
+[data-theme="dark"] .reserve-modal,
+[data-theme="dark"] .admin-notif-panel,
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .notif-menu {
+  background-color: var(--white) !important;
+  border-color: var(--gray-200) !important;
+  color: var(--gray-800) !important;
+}
+
+[data-theme="dark"] .student-col, 
+[data-theme="dark"] .announce-col, 
+[data-theme="dark"] .rules-col {
+  background-color: var(--white) !important;
+  border-color: var(--gray-200) !important;
+}
+
+[data-theme="dark"] .card-header,
+[data-theme="dark"] .announce-header,
+[data-theme="dark"] .rules-header {
+  background-color: var(--navy-dark) !important;
+  border-bottom: 2px solid var(--gold) !important;
+  color: #fff !important;
+}
+
+[data-theme="dark"] input, 
+[data-theme="dark"] select, 
+[data-theme="dark"] textarea {
+  background-color: var(--off-white) !important;
+  border-color: var(--gray-200) !important;
+  color: var(--gray-800) !important;
+}
+
+[data-theme="dark"] .nav-links a:not(.nav-logout) {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+[data-theme="dark"] .page-title,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3, [data-theme="dark"] h4 {
+  color: var(--gray-800) !important;
+}
+
+[data-theme="dark"] .announce-item {
+  border-bottom-color: var(--gray-100) !important;
+}
+
+[data-theme="dark"] .announce-text {
+  color: var(--gray-600) !important;
+}
+
+/* Theme Toggle Button Style */
+.theme-toggle-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #fff;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.2s;
+  margin: 0 8px;
+}
+
+.theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+/* =========================================
+   6. MICRO-INTERACTIONS (Buttons & Tables)
+   ========================================= */
+button:not(.nav-links button, .theme-toggle-btn, .pw-toggle) {
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s, background-color 0.2s !important;
+}
+button:not(.nav-links button, .theme-toggle-btn, .pw-toggle):active {
+  transform: scale(0.95) !important;
+}
+
+table tbody tr {
+  transition: all 0.2s ease-in-out;
+}
+table tbody tr:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 37, 87, 0.08);
+  background-color: rgba(238, 241, 247, 0.5) !important;
+  position: relative;
+  z-index: 10;
+}
+[data-theme="dark"] table tbody tr:hover {
+  background-color: rgba(51, 65, 85, 0.5) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* =========================================
+   5. UNIFIED TOAST NOTIFICATION SYSTEM
+   ========================================= */
+#global-toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.g-toast {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  border-left: 4px solid var(--navy);
+  box-shadow: 0 10px 30px rgba(15, 37, 87, 0.15);
+  padding: 16px 20px;
+  border-radius: 12px;
+  min-width: 320px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: gToastSlideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  color: var(--gray-800);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+
+[data-theme="dark"] .g-toast {
+  background: rgba(30, 41, 59, 0.95);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.g-toast.toast-success { border-left-color: #10b981; }
+.g-toast.toast-error { border-left-color: #ef4444; }
+.g-toast.toast-warning { border-left-color: #f59e0b; }
+
+.g-toast-icon {
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.g-toast.toast-success .g-toast-icon { color: #10b981; }
+.g-toast.toast-error .g-toast-icon { color: #ef4444; }
+.g-toast.toast-warning .g-toast-icon { color: #f59e0b; }
+
+.g-toast-content {
+  flex: 1;
+}
+
+@keyframes gToastSlideIn {
+  from { opacity: 0; transform: translateX(120%) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes gToastSlideOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(120%) scale(0.9); }
+}
+
+.g-toast.hiding {
+  animation: gToastSlideOut 0.4s ease forwards;
+}

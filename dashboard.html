@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CCS Sit-in Monitoring System - Dashboard</title>
+  
+  <!-- Global Theme Assets -->
+  <link rel="stylesheet" href="assets/theme.css">
+  <script src="assets/theme.js"></script>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  <style>
+    /* Legacy styles preserved for layout stability, though theme.css now provides global overrides */
+    :root {
+      --navy: #1a3a6b;
+      --navy-dark: #0f2557;
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --white: #ffffff;
+      --off-white: #f4f6fb;
+      --gray-100: #eef1f7;
+      --gray-200: #dde2ef;
+      --gray-400: #9aa3bb;
+      --gray-600: #4a5578;
+      --gray-800: #1e2642;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--off-white); min-height: 100vh; }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      background: var(--navy-dark);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 50px;
+      border-bottom: 2px solid var(--gold);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { font-size: 14px; font-weight: 600; color: #fff; }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 13.5px; padding: 5px 11px; border-radius: 5px; transition: all 0.2s; }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .nav-logout { background: var(--gold) !important; color: var(--navy-dark) !important; font-weight: 700 !important; border-radius: 6px !important; }
+    .nav-logout:hover { background: var(--gold-light) !important; }
+    .dropdown { position: relative; }
+    .dropdown-menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; background: #fff; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); min-width: 150px; overflow: hidden; border: 1px solid var(--gray-200); z-index: 200; }
+    .dropdown:hover .dropdown-menu { display: block; }
+    .dropdown-menu a { display: block; padding: 9px 16px; color: var(--gray-800) !important; font-size: 13px; background: none !important; border-radius: 0 !important; }
+    .dropdown-menu a:hover { background: var(--gray-100) !important; }
+
+    /* ══════════════════════════════════
+       WELCOME SCREEN
+    ══════════════════════════════════ */
+    #welcome-screen {
+      position: fixed;
+      inset: 0;
+      top: 50px; /* below navbar */
+      background: var(--off-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    #welcome-screen.hide {
+      animation: fadeOut 0.6s ease both;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 52px 64px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(15,37,87,0.13);
+      border: 1px solid var(--gray-200);
+      animation: slideUp 0.5s ease both;
+    }
+
+    .welcome-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      margin-bottom: 10px;
+    }
+
+    .welcome-info {
+      font-size: 15px;
+      color: var(--gray-400);
+      margin-bottom: 28px;
+    }
+
+    .btn-logout {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      padding: 11px 32px;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-logout:hover { background: #2563eb; }
+
+    /* ══════════════════════════════════
+       MAIN DASHBOARD
+    ══════════════════════════════════ */
+    #main-dashboard {
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    #main-dashboard.show { opacity: 1; }
+
+    /* ── GRID ── */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      min-height: calc(100vh - 50px);
+    }
+
+    .card-header {
+      background: var(--navy);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Student Info */
+    .student-col { background: var(--white); border-right: 1px solid var(--gray-200); display: flex; flex-direction: column; min-width: 0; }
+    .student-body { padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .avatar-wrap { width: 100px; height: 100px; border-radius: 50%; background: var(--gray-100); border: 3px solid var(--navy); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; position: relative; }
+    .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-fallback { font-size: 32px; font-weight: 700; color: var(--navy); background: var(--gray-100); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; letter-spacing: 1px; }
+    .info-list { width: 100%; display: flex; flex-direction: column; gap: 11px; }
+    .info-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--gray-600); line-height: 1.4; word-break: break-all; }
+    .info-item svg { flex-shrink: 0; margin-top: 2px; color: var(--navy); }
+    .info-item strong { color: var(--gray-800); font-weight: 600; }
+
+    /* Announcements */
+    .announce-col { background: var(--white); border-right: 1px solid var(--gray-200); display: flex; flex-direction: column; }
+    .announce-body { padding: 16px; display: flex; flex-direction: column; }
+    .announce-item { padding: 14px 0; border-bottom: 1px solid var(--gray-200); }
+    .announce-item:last-child { border-bottom: none; }
+    .announce-meta { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .announce-text { font-size: 13px; color: var(--gray-600); line-height: 1.6; background: var(--off-white); border-radius: 6px; padding: 10px 12px; border-left: 3px solid var(--gold); }
+    .announce-empty { height: 32px; background: var(--gray-100); border-radius: 6px; border-left: 3px solid var(--gray-200); }
+
+    /* Rules */
+    .rules-col { background: var(--white); display: flex; flex-direction: column; }
+    .rules-body { padding: 16px 14px; overflow-y: auto; max-height: calc(100vh - 50px); font-size: 12.5px; color: var(--gray-600); line-height: 1.65; }
+    .rules-body::-webkit-scrollbar { width: 4px; }
+    .rules-body::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 4px; }
+    .rules-uni { font-size: 14px; font-weight: 700; color: var(--navy); text-align: center; margin-bottom: 2px; }
+    .rules-college { font-size: 11px; font-weight: 700; text-align: center; color: var(--gray-600); letter-spacing: 0.4px; margin-bottom: 14px; }
+    .rules-title { font-size: 12px; font-weight: 700; color: var(--gray-800); letter-spacing: 0.3px; margin-bottom: 8px; text-align: center; }
+    .rules-intro { margin-bottom: 10px; }
+    .rules-list { padding-left: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .rules-list li { font-size: 12.5px; line-height: 1.6; }
+    .rules-sub-list { padding-left: 20px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; list-style: disc; }
+    .rules-sub-list li { font-size: 12px; line-height: 1.55; }
+    .disciplinary { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-200); }
+    .disciplinary p { font-size: 12.5px; margin-bottom: 6px; line-height: 1.6; }
+    .rules-sub-title { font-size: 12px; font-weight: 700; color: var(--gray-800); letter-spacing: 0.3px; margin-bottom: 8px; }
+
+    /* ── NOTIFICATION BADGE ── */
+    .notif-badge {
+      background: #ef4444; color: #fff; font-size: 10px; font-weight: 700;
+      min-width: 17px; height: 17px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; margin-left: 4px;
+      line-height: 1; padding: 0 4px; vertical-align: middle;
+      animation: badgePop 0.3s ease both;
+    }
+    @keyframes badgePop { from { transform: scale(0); } to { transform: scale(1); } }
+    .dropdown-menu.notif-menu {
+      min-width: 320px; max-height: 380px; overflow-y: auto; right: 0; left: auto;
+    }
+    .dropdown-menu.notif-menu::-webkit-scrollbar { width: 4px; }
+    .dropdown-menu.notif-menu::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 4px; }
+    .notif-item {
+      display: flex; gap: 10px; padding: 12px 16px !important; border-bottom: 1px solid var(--gray-100);
+      font-size: 12.5px !important; color: var(--gray-600) !important; line-height: 1.5 !important;
+      cursor: default !important; align-items: flex-start;
+    }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item.unread { background: #eef3ff !important; }
+    .notif-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .notif-icon.done     { background: #d1fae5; }
+    .notif-icon.announce { background: #fef3c7; }
+    .notif-icon.sitin    { background: #dbeafe; }
+    .notif-icon.approved { background: #d1fae5; border: 1.5px solid #6ee7b7; }
+    .notif-icon.rejected { background: #fee2e2; border: 1.5px solid #fca5a5; }
+    .notif-text strong { color: var(--gray-800); }
+    .notif-time { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+    .notif-header-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px; border-bottom: 1px solid var(--gray-200);
+      background: var(--off-white);
+    }
+    .notif-header-bar span { font-size: 12px; font-weight: 700; color: var(--navy-dark); }
+    .notif-clear-btn {
+      font-size: 11px; color: var(--gray-400); cursor: pointer; background: none;
+      border: none; font-family: 'DM Sans', sans-serif; padding: 2px 6px; border-radius: 4px;
+    }
+    .notif-clear-btn:hover { background: var(--gray-100); color: var(--gray-600); }
+    .notif-empty { padding: 24px 16px; text-align: center; font-size: 13px; color: var(--gray-400); }
+
+    /* ── HISTORY VIEW ── */
+    #history-view {
+      display: none; padding: 28px 24px; max-width: 1200px; margin: 0 auto;
+    }
+    #history-view.active { display: block; }
+    #main-dashboard.hidden-for-history { display: none; }
+    .history-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+    }
+    .history-title {
+      font-family: 'Playfair Display', serif; font-size: 26px; color: var(--navy-dark);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .history-title svg { color: var(--navy); }
+    .history-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .history-search {
+      padding: 8px 14px; border: 1.5px solid var(--gray-200); border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+      width: 200px; color: var(--gray-800); background: var(--white);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .history-search:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(26,58,107,0.1); }
+    .history-card {
+      background: var(--white); border-radius: 12px; border: 1px solid var(--gray-200);
+      box-shadow: 0 2px 12px rgba(15,37,87,0.07); overflow: hidden;
+    }
+    .history-table-wrap { overflow-x: auto; }
+    .history-table { width: 100%; border-collapse: collapse; }
+    .history-table thead tr { background: var(--navy); }
+    .history-table thead th {
+      color: #fff; font-size: 12px; font-weight: 600; padding: 11px 14px;
+      text-align: left; white-space: nowrap;
+    }
+    .history-table tbody tr {
+      border-bottom: 1px solid var(--gray-100); transition: background 0.15s;
+    }
+    .history-table tbody tr:hover { background: var(--off-white); }
+    .history-table tbody td {
+      padding: 11px 14px; font-size: 13px; color: var(--gray-800); white-space: nowrap;
+    }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-gold { background: #fef3c7; color: #92400e; }
+    .btn-feedback {
+      background: linear-gradient(135deg, var(--navy), #1a3a7a); color: #fff;
+      border: none; padding: 5px 14px; border-radius: 6px;
+      font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-feedback:hover { background: linear-gradient(135deg, #0f2557, #15306a); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,37,87,0.25); }
+    .btn-feedback:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-back-home {
+      background: var(--off-white); border: 1.5px solid var(--gray-200); color: var(--gray-800);
+      padding: 8px 18px; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-back-home:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .history-empty {
+      text-align: center; padding: 40px 20px; color: var(--gray-400); font-size: 14px;
+    }
+    .history-empty svg { margin-bottom: 12px; color: var(--gray-200); }
+    .history-stats {
+      display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .history-stat-pill {
+      background: var(--white); border: 1px solid var(--gray-200); border-radius: 10px;
+      padding: 10px 18px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 2px 8px rgba(15,37,87,0.04);
+    }
+    .history-stat-pill .pill-icon { font-size: 18px; }
+    .history-stat-pill .pill-label { font-size: 12px; color: var(--gray-400); }
+    .history-stat-pill .pill-value { font-size: 18px; font-weight: 700; color: var(--navy-dark); }
+
+    /* ── FEEDBACK MODAL ── */
+    .fb-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15,37,87,0.45);
+      z-index: 1000; align-items: center; justify-content: center;
+    }
+    .fb-overlay.open { display: flex; }
+    .fb-modal {
+      background: #fff; border-radius: 16px; width: 480px; max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(15,37,87,0.25); overflow: hidden;
+      animation: slideUp 0.3s ease both;
+    }
+    .fb-header {
+      background: var(--navy-dark); padding: 16px 24px; border-bottom: 3px solid var(--gold);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .fb-header h3 { color: #fff; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 700; }
+    .fb-close { background: none; border: none; color: rgba(255,255,255,0.7); font-size: 22px; cursor: pointer; line-height: 1; }
+    .fb-close:hover { color: #fff; }
+    .fb-body { padding: 24px; }
+    .fb-info {
+      background: var(--off-white); border-radius: 10px; padding: 14px 16px;
+      margin-bottom: 18px; border-left: 3px solid var(--gold);
+    }
+    .fb-info-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--gray-600); padding: 3px 0; }
+    .fb-info-row strong { color: var(--gray-800); }
+    .fb-stars { display: flex; gap: 6px; margin-bottom: 16px; justify-content: center; }
+    .fb-star {
+      font-size: 32px; cursor: pointer; color: var(--gray-200); transition: color 0.15s, transform 0.15s;
+      background: none; border: none; padding: 2px;
+    }
+    .fb-star:hover, .fb-star.active { color: var(--gold); transform: scale(1.15); }
+    .fb-label { font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; display: block; }
+    .fb-textarea {
+      width: 100%; padding: 12px 14px; border: 1.5px solid var(--gray-200); border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; resize: vertical;
+      min-height: 90px; outline: none; color: var(--gray-800); margin-bottom: 18px;
+      transition: border-color 0.2s;
+    }
+    .fb-textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(26,58,107,0.1); }
+    .fb-actions { display: flex; gap: 12px; }
+    .fb-cancel {
+      padding: 11px 20px; background: #fff; border: 1.5px solid var(--gray-200);
+      border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+      font-weight: 600; cursor: pointer; color: var(--gray-600);
+    }
+    .fb-cancel:hover { background: var(--gray-100); }
+    .fb-submit {
+      flex: 1; padding: 11px 20px; background: linear-gradient(135deg, #0f2557, #1a3a7a);
+      color: #fff; border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .fb-submit:hover { background: linear-gradient(135deg, #0a1a3f, #0f2557); }
+    .fb-submitted-view { text-align: center; padding: 10px 0; }
+    .fb-submitted-view .stars-display { font-size: 24px; color: var(--gold); margin-bottom: 8px; }
+    .fb-submitted-view .fb-comment-display {
+      background: var(--off-white); border-radius: 8px; padding: 10px 14px;
+      font-size: 13px; color: var(--gray-600); font-style: italic; margin-top: 8px;
+      border-left: 3px solid var(--gold);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── LAB AVAILABILITY VIEW ── */
+    #lab-view { display:none; padding:28px 24px; max-width:1300px; margin:0 auto; }
+    #lab-view.active { display:block; }
+    .lab-page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+    .lab-page-title { font-family:'Playfair Display',serif; font-size:26px; color:var(--navy-dark); display:flex; align-items:center; gap:10px; }
+    .lab-legend { display:flex; gap:18px; margin-bottom:18px; flex-wrap:wrap; }
+    .lab-legend-item { display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--gray-600); }
+    .lab-legend-dot { width:14px; height:14px; border-radius:3px; }
+    .labs-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:20px; }
+    .lab-card { background:var(--white); border-radius:14px; border:1px solid var(--gray-200); box-shadow:0 4px 16px rgba(15,37,87,0.07); overflow:hidden; transition:transform 0.2s,box-shadow 0.2s; }
+    .lab-card:hover { transform:translateY(-3px); box-shadow:0 8px 28px rgba(15,37,87,0.13); }
+    .lab-card-header { background:var(--navy-dark); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; }
+    .lab-card-name { font-size:15px; font-weight:700; color:#fff; }
+    .lab-status-badge { padding:3px 12px; border-radius:20px; font-size:11px; font-weight:700; }
+    .lab-status-badge.open  { background:#d1fae5; color:#065f46; }
+    .lab-status-badge.full  { background:#fee2e2; color:#991b1b; }
+    .lab-status-badge.busy  { background:#fef3c7; color:#92400e; }
+    .lab-card-body { padding:16px 18px; }
+    .lab-counts { display:flex; justify-content:space-between; font-size:12px; color:var(--gray-600); margin-bottom:6px; }
+    .lab-counts strong { color:var(--gray-800); }
+    .occ-bar { height:8px; background:var(--gray-100); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+    .occ-fill { height:100%; border-radius:10px; transition:width 0.6s ease; background:linear-gradient(90deg,#10b981,#34d399); }
+    .occ-fill.busy { background:linear-gradient(90deg,#f59e0b,#fbbf24); }
+    .occ-fill.full { background:linear-gradient(90deg,#ef4444,#f87171); }
+    .seat-grid { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; margin-bottom:14px; }
+    .seat { width:100%; aspect-ratio:1; border-radius:4px; transition:transform 0.15s; cursor:default; display:flex; align-items:center; justify-content:center; }
+    .seat.available { background:#d1fae5; border:1px solid #6ee7b7; cursor:pointer; }
+    .seat.available:hover { transform:scale(1.15); background:#a7f3d0; }
+    .seat.occupied  { background:var(--navy); border:1px solid #1a3a6b; cursor:not-allowed; }
+    .seat.pending-pc{ background:#fef3c7; border:1px solid #fbbf24; cursor:not-allowed; }
+    .seat.selected  { background:var(--gold); border:2px solid var(--gold-light); transform:scale(1.12); box-shadow:0 2px 8px rgba(201,162,39,0.5); }
+    .seat-num { font-size:9px; font-weight:700; line-height:1; pointer-events:none; }
+    .seat.available .seat-num { color:#065f46; }
+    .seat.occupied  .seat-num { color:rgba(255,255,255,0.85); }
+    .seat.pending-pc .seat-num { color:#92400e; }
+    .seat.selected  .seat-num { color:var(--navy-dark); }
+    .pc-grid { grid-template-columns:repeat(10,1fr); gap:5px; }
+    .btn-reserve-lab { width:100%; background:linear-gradient(135deg,var(--navy-dark),var(--navy)); color:#fff; border:none; padding:11px 0; border-radius:9px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:8px; }
+    .btn-reserve-lab:hover { background:linear-gradient(135deg,#07173d,var(--navy-dark)); transform:translateY(-1px); box-shadow:0 6px 18px rgba(15,37,87,0.3); }
+    .btn-reserve-lab:disabled { opacity:0.45; cursor:not-allowed; transform:none; box-shadow:none; }
+    /* Reserve sit-in overlay */
+    .reserve-overlay { display:none; position:fixed; inset:0; background:rgba(10,20,50,0.55); z-index:600; align-items:center; justify-content:center; backdrop-filter:blur(3px); }
+    .reserve-overlay.open { display:flex; }
+    .reserve-modal { background:#fff; border-radius:18px; width:460px; max-width:95vw; box-shadow:0 24px 72px rgba(15,37,87,0.3); overflow:hidden; animation:slideUp 0.3s ease both; }
+    .reserve-modal-head { background:var(--navy-dark); padding:18px 22px; border-bottom:3px solid var(--gold); display:flex; align-items:center; justify-content:space-between; }
+    .reserve-modal-head h3 { color:#fff; font-size:16px; font-weight:700; }
+    .reserve-modal-close { background:none; border:none; color:rgba(255,255,255,0.7); font-size:22px; cursor:pointer; line-height:1; }
+    .reserve-modal-close:hover { color:#fff; }
+    .reserve-modal-body { padding:22px; }
+    .reserve-lab-tag { display:inline-block; background:var(--navy); color:#fff; font-size:12px; font-weight:700; padding:4px 14px; border-radius:20px; margin-bottom:16px; }
+    .reserve-form-row { margin-bottom:14px; }
+    .reserve-form-row label { display:block; font-size:12px; font-weight:600; color:var(--gray-600); margin-bottom:5px; }
+    .reserve-form-row select { width:100%; padding:10px 13px; border:1.5px solid var(--gray-200); border-radius:8px; font-family:'DM Sans',sans-serif; font-size:13px; outline:none; color:var(--gray-800); background:#fff; transition:border-color 0.2s; }
+    .reserve-form-row select:focus { border-color:var(--navy); box-shadow:0 0 0 3px rgba(26,58,107,0.1); }
+    .reserve-alert { padding:10px 13px; border-radius:7px; font-size:13px; margin-bottom:12px; display:none; }
+    .reserve-actions { display:flex; gap:10px; margin-top:18px; }
+    .btn-reserve-cancel { padding:11px 20px; background:#fff; border:1.5px solid var(--gray-200); border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; color:var(--gray-600); }
+    .btn-reserve-cancel:hover { background:var(--gray-100); }
+    .btn-reserve-confirm { flex:1; padding:11px 0; background:linear-gradient(135deg,var(--navy-dark),var(--navy)); color:#fff; border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s; }
+    .btn-reserve-confirm:hover { background:linear-gradient(135deg,#07173d,var(--navy-dark)); }
+
+    /* ── SIT-IN SUMMARY VIEW ── */
+    #summary-view { display:none; padding:28px 24px; max-width:1100px; margin:0 auto; }
+    #summary-view.active { display:block; }
+    .summary-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+    .summary-title { font-family:'Playfair Display',serif; font-size:26px; color:var(--navy-dark); display:flex; align-items:center; gap:10px; }
+    .summary-stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+    .summary-stat-card { background:var(--white); border-radius:14px; border:1px solid var(--gray-200); box-shadow:0 4px 16px rgba(15,37,87,0.07); padding:20px 22px; display:flex; align-items:center; gap:16px; transition:transform 0.2s; }
+    .summary-stat-card:hover { transform:translateY(-2px); }
+    .stat-card-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+    .stat-card-icon.blue   { background:#dbeafe; }
+    .stat-card-icon.green  { background:#d1fae5; }
+    .stat-card-icon.gold   { background:#fef3c7; }
+    .stat-card-icon.purple { background:#ede9fe; }
+    .stat-card-label { font-size:12px; color:var(--gray-400); margin-bottom:4px; }
+    .stat-card-value { font-size:22px; font-weight:700; color:var(--navy-dark); }
+    .summary-card { background:var(--white); border-radius:12px; border:1px solid var(--gray-200); box-shadow:0 2px 12px rgba(15,37,87,0.07); overflow:hidden; }
+    .summary-card-header { background:var(--navy); color:#fff; font-size:13px; font-weight:600; padding:11px 16px; display:flex; align-items:center; gap:8px; }
+    .summary-table-wrap { overflow-x:auto; }
+    .summary-table { width:100%; border-collapse:collapse; }
+    .summary-table thead tr { background:var(--off-white); }
+    .summary-table thead th { color:var(--gray-600); font-size:12px; font-weight:600; padding:11px 14px; text-align:left; white-space:nowrap; border-bottom:2px solid var(--gray-200); }
+    .summary-table tbody tr { border-bottom:1px solid var(--gray-100); transition:background 0.15s; }
+    .summary-table tbody tr:hover { background:var(--off-white); }
+    .summary-table tbody td { padding:11px 14px; font-size:13px; color:var(--gray-800); white-space:nowrap; }
+    .summary-empty { text-align:center; padding:40px 20px; color:var(--gray-400); font-size:14px; }
+
+    @media (max-width: 1000px) { .dash-grid { grid-template-columns: 1fr 1fr; } .rules-col { grid-column: 1 / -1; } }
+    @media (max-width: 640px)  { .dash-grid { grid-template-columns: 1fr; } .nav-brand { font-size: 12px; } .welcome-card { padding: 36px 24px; } #history-view { padding: 16px 12px; } .history-filters { width: 100%; } .history-search { width: 100%; } #lab-view { padding:16px 12px; } #summary-view { padding:16px 12px; } .summary-stats-grid { grid-template-columns:1fr 1fr; } }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-brand">College of Computer Studies Sit-in Monitoring System</div>
+    <div class="nav-links">
+      <div class="dropdown" id="notif-dropdown">
+        <a href="#" id="notif-toggle-btn">Notification <span id="notif-badge" class="notif-badge" style="display:none;">0</span> ▾</a>
+        <div class="dropdown-menu notif-menu" id="notif-menu">
+          <div class="notif-header-bar">
+            <span>Notifications</span>
+            <button class="notif-clear-btn" id="notif-mark-read">Mark all read</button>
+          </div>
+          <div id="notif-list">
+            <div class="notif-empty">No notifications yet</div>
+          </div>
+        </div>
+      </div>
+      <a href="#" id="nav-home-btn" class="nav-active-link">Home</a>
+      <a href="#" onclick="openModal()">Edit Profile</a>
+      <a href="#" id="nav-history-btn">History</a>
+      <a href="#" id="nav-summary-btn">My Summary</a>
+      <a href="#" id="nav-lab-btn">Reservation</a>
+      <a href="leaderboard.html" id="nav-leaderboard-btn">Leaderboard</a>
+      <a href="software-list.html" id="nav-software-btn">Software</a>
+      <a href="#" id="logout-btn" class="nav-logout">Log out</a>
+    </div>
+  </nav>
+
+  <!-- WELCOME SCREEN -->
+  <div id="welcome-screen">
+    <div class="welcome-card">
+      <h1 class="welcome-name" id="welcome-name">Welcome!</h1>
+      <p class="welcome-info" id="welcome-info"></p>
+      <button class="btn-logout" id="welcome-logout-btn">Logout</button>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="main-dashboard">
+    <div class="dash-grid">
+
+      <!-- STUDENT INFO -->
+      <div class="student-col">
+        <div class="card-header">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Student Information
+        </div>
+        <div class="student-body">
+          <div class="avatar-wrap">
+          <img id="student-img" src="" alt="" style="display:none; width:100%; height:100%; object-fit:cover;"/>
+          <div id="avatar-fb" class="avatar-fallback"></div>
+         </div>
+          <div class="info-list">
+            <div class="info-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span><strong>Name:</strong>&nbsp;<span id="d-name">—</span></span>
+            </div>
+            <div class="info-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg>
+              <span><strong>Course:</strong>&nbsp;<span id="d-course">—</span></span>
+            </div>
+            <div class="info-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span><strong>Year:</strong>&nbsp;<span id="d-year">—</span></span>
+            </div>
+            <div class="info-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              <span><strong>Email:</strong>&nbsp;<span id="d-email">—</span></span>
+            </div>
+            <div class="info-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span><strong>Address:</strong>&nbsp;<span id="d-address">—</span></span>
+            </div>
+            <div class="info-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span><strong>Session:</strong>&nbsp;<span id="d-session">30</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANNOUNCEMENTS -->
+      <div class="announce-col">
+        <div class="card-header">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          Announcement
+        </div>
+        <div class="announce-body">
+          <div class="announce-item">
+            <div class="announce-meta">CCS Admin | 2026-Feb-11</div>
+            <div class="announce-empty"></div>
+          </div>
+          <div class="announce-item">
+            <div class="announce-meta">CCS Admin | 2024-May-08</div>
+            <div class="announce-text">
+              <strong>Important Announcement</strong> — We are excited to announce the launch of our new website! 🎉 Explore our latest products and services now!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RULES AND REGULATIONS -->
+      <div class="rules-col">
+        <div class="card-header">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Rules and Regulation
+        </div>
+        <div class="rules-body">
+          <p class="rules-uni">University of Cebu</p>
+          <p class="rules-college">COLLEGE OF INFORMATION &amp; COMPUTER STUDIES</p>
+          <p class="rules-title">LABORATORY RULES AND REGULATIONS</p>
+          <p class="rules-intro">To avoid embarrassment and maintain camaraderie with your friends and superiors at our laboratories, please observe the following:</p>
+          <ol class="rules-list">
+            <li>Maintain silence, proper decorum, and discipline inside the laboratory. Mobile phones, walkmans and other personal pieces of equipment must be switched off.</li>
+            <li>Games are not allowed inside the lab. This includes computer-related games, card games and other games that may disturb the operation of the lab.</li>
+            <li>Surfing the Internet is allowed only with the permission of the instructor. Downloading and installing of software are strictly prohibited.</li>
+            <li>Getting access to other websites not related to the course (especially pornographic and illicit sites) is strictly prohibited.</li>
+            <li>Deleting computer files and changing the set-up of the computer is a major offense.</li>
+            <li>Observe computer time usage carefully. A fifteen-minute allowance is given for each use. Otherwise, the unit will be given to those who wish to "sit-in".</li>
+            <li>Observe proper decorum while inside the laboratory.</li>
+          </ol>
+          <ul class="rules-sub-list">
+            <li>Do not get inside the lab unless the instructor is present.</li>
+            <li>All bags, knapsacks, and the likes must be deposited at the counter.</li>
+            <li>Follow the seating arrangement of your instructor.</li>
+            <li>At the end of class, all software programs must be closed.</li>
+            <li>Return all chairs to their proper places after using.</li>
+          </ul>
+          <ol class="rules-list" start="8">
+            <li>Chewing gum, eating, drinking, smoking, and other forms of vandalism are prohibited inside the lab.</li>
+            <li>Anyone causing a continual disturbance will be asked to leave the lab. Acts or gestures offensive to the members of the community, including public display of physical intimacy, are not tolerated.</li>
+            <li>Persons exhibiting hostile or threatening behavior such as yelling, swearing, or disregarding requests made by lab personnel will be asked to leave the lab.</li>
+            <li>For serious offense, the lab personnel may call the Civil Security Office (CSU) for assistance.</li>
+            <li>Any technical problem or difficulty must be addressed to the laboratory supervisor, student assistant or instructor immediately.</li>
+          </ol>
+          <div class="disciplinary">
+            <p class="rules-sub-title">DISCIPLINARY ACTION</p>
+            <p><strong>First Offense</strong> — The Head or the Dean or OIC recommends to the Guidance Center for a suspension from classes for each offender.</p>
+            <p><strong>Second and Subsequent Offenses</strong> — A recommendation for a heavier sanction will be endorsed to the Guidance Center.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div id="history-view">
+    <div class="history-header">
+      <h1 class="history-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Sit-in History
+      </h1>
+      <div class="history-filters">
+        <input type="text" class="history-search" id="history-search" placeholder="Search by lab or purpose…" oninput="renderHistory()"/>
+        <button class="btn-back-home" id="back-home-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back to Home
+        </button>
+      </div>
+    </div>
+    <div class="history-card">
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Lab</th><th>Purpose</th><th>Date / Time In</th><th>Time Out</th><th>Duration</th><th>Status</th><th>Feedback</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIT-IN SUMMARY VIEW -->
+  <div id="summary-view">
+    <div class="summary-header">
+      <h1 class="summary-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        My Sit-in Summary
+      </h1>
+      <button class="btn-back-home" id="summary-back-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back to Home
+      </button>
+    </div>
+    <!-- Stat Cards -->
+    <div class="summary-stats-grid">
+      <div class="summary-stat-card">
+        <div class="stat-card-icon blue">⏱️</div>
+        <div><div class="stat-card-label">Total Sit-in Hours</div><div class="stat-card-value" id="ss-hours">—</div></div>
+      </div>
+      <div class="summary-stat-card">
+        <div class="stat-card-icon green">📋</div>
+        <div><div class="stat-card-label">Number of Sessions</div><div class="stat-card-value" id="ss-sessions">—</div></div>
+      </div>
+      <div class="summary-stat-card">
+        <div class="stat-card-icon gold">📊</div>
+        <div><div class="stat-card-label">Average Session Duration</div><div class="stat-card-value" id="ss-avg">—</div></div>
+      </div>
+      <div class="summary-stat-card">
+        <div class="stat-card-icon purple">🏆</div>
+        <div><div class="stat-card-label">Longest Session</div><div class="stat-card-value" id="ss-longest">—</div></div>
+      </div>
+    </div>
+    <!-- Sessions Table -->
+    <div class="summary-card">
+      <div class="summary-card-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+        Sessions Table
+      </div>
+      <div class="summary-table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Date</th><th>Time In</th><th>Time Out</th><th>Duration</th><th>Lab (PC No.)</th><th>Purpose</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="summary-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAB AVAILABILITY VIEW -->
+  <div id="lab-view">
+    <div class="lab-page-header">
+      <h1 class="lab-page-title">
+        💺 Reservation
+      </h1>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="btn-back-home" onclick="refreshLabs()">
+          🔄 Refresh
+        </button>
+        <button class="btn-back-home" id="lab-back-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back to Home
+        </button>
+      </div>
+    </div>
+    <div class="lab-legend">
+      <div class="lab-legend-item"><div class="lab-legend-dot" style="background:#d1fae5;border:1px solid #6ee7b7;"></div> Available PC</div>
+      <div class="lab-legend-item"><div class="lab-legend-dot" style="background:#1a3a6b;border:1px solid #1a3a6b;"></div> Occupied PC</div>
+    </div>
+    <div id="labs-container">
+      <div style="text-align:center;padding:60px 20px;color:var(--gray-400);">Loading lab data…</div>
+    </div>
+  </div>
+
+  <!-- RESERVE MODAL -->
+  <div class="reserve-overlay" id="reserve-overlay">
+    <div class="reserve-modal">
+      <div class="reserve-modal-head">
+        <h3>💺 Reserve a PC</h3>
+        <button class="reserve-modal-close" id="reserve-close-btn">✕</button>
+      </div>
+      <div class="reserve-modal-body">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+          <div class="reserve-lab-tag" id="reserve-lab-tag">Lab</div>
+          <div id="reserve-pc-tag" style="display:inline-block;background:var(--gold);color:var(--navy-dark);font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">PC —</div>
+        </div>
+        <div class="reserve-alert" id="reserve-alert"></div>
+        <p style="font-size:12px;color:var(--gray-400);margin-bottom:12px;">Select a PC, choose your schedule, then submit for admin approval.</p>
+        <div class="reserve-form-row">
+          <label>Purpose *</label>
+          <select id="reserve-purpose">
+            <option value="">Select purpose…</option>
+            <option>C Programming</option>
+            <option>Java Programming</option>
+            <option>Systems Research</option>
+            <option>Database</option>
+            <option>Web Development</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="reserve-form-row">
+          <label>📅 Schedule Date *</label>
+          <input type="date" id="reserve-date" style="width:100%;padding:10px 13px;border:1.5px solid var(--gray-200);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;color:var(--gray-800);background:#fff;transition:border-color 0.2s;" />
+        </div>
+        <div class="reserve-form-row">
+          <label>🕐 Schedule Time *</label>
+          <input type="time" id="reserve-time" style="width:100%;padding:10px 13px;border:1.5px solid var(--gray-200);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;color:var(--gray-800);background:#fff;transition:border-color 0.2s;" />
+        </div>
+        <div id="reserve-sched-preview" style="display:none;background:#eef3ff;border-radius:8px;padding:10px 13px;font-size:13px;color:var(--navy-dark);margin-bottom:4px;border-left:3px solid var(--navy);"></div>
+        <div class="reserve-actions">
+          <button class="btn-reserve-cancel" id="reserve-cancel-btn">Cancel</button>
+          <button class="btn-reserve-confirm" id="reserve-confirm-btn">📤 Submit Reservation</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEEDBACK MODAL -->
+  <div class="fb-overlay" id="fb-overlay">
+    <div class="fb-modal">
+      <div class="fb-header">
+        <h3>📝 Submit Feedback</h3>
+        <button class="fb-close" id="fb-close">✕</button>
+      </div>
+      <div class="fb-body">
+        <div class="fb-info" id="fb-info"></div>
+        <div id="fb-form-area">
+          <label class="fb-label">How was your experience?</label>
+          <div class="fb-stars" id="fb-stars">
+            <button class="fb-star" data-v="1">★</button>
+            <button class="fb-star" data-v="2">★</button>
+            <button class="fb-star" data-v="3">★</button>
+            <button class="fb-star" data-v="4">★</button>
+            <button class="fb-star" data-v="5">★</button>
+          </div>
+          <label class="fb-label">Comments (optional)</label>
+          <textarea class="fb-textarea" id="fb-comment" placeholder="Share your thoughts about this sit-in session…"></textarea>
+          <div class="fb-actions">
+            <button class="fb-cancel" id="fb-cancel">Cancel</button>
+            <button class="fb-submit" id="fb-submit">Submit Feedback</button>
+          </div>
+        </div>
+        <div id="fb-submitted-area" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+      <!-- EDIT PROFILE MODAL -->
+<div id="edit-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 0 60px 0;">  <div style="background:#fff; border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.2); animation: fadeUp 0.3s ease both;">
+    <div style="background:#0f2557; padding:16px 24px; border-bottom:3px solid #c9a227; border-radius:16px 16px 0 0; display:flex; align-items:center; justify-content:space-between;">
+      <h2 style="font-family:'DM Sans',sans-serif; font-size:17px; font-weight:700; color:#fff;">Edit Profile</h2>
+      <button id="close-modal" style="background:none; border:none; color:rgba(255,255,255,0.7); font-size:22px; cursor:pointer; line-height:1;">✕</button>
+    </div>
+    <div style="padding:24px;">
+      <div id="modal-alert" style="display:none; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px; font-weight:500;"></div>
+      <!-- PROFILE PICTURE UPLOAD -->
+     <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:20px;">
+     <div id="modal-avatar" style="width:90px; height:90px; border-radius:50%; background:#eef1f7; border:3px solid #0f2557; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; color:#0f2557; overflow:hidden; margin-bottom:10px; cursor:pointer;" onclick="document.getElementById('avatar-upload').click()">
+     <img id="modal-avatar-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;"/>
+     <span id="modal-avatar-initials"></span>
+     </div>
+  <input type="file" id="avatar-upload" accept="image/*" style="display:none;"/>
+  <button type="button" onclick="document.getElementById('avatar-upload').click()" style="font-size:12px; color:#0f2557; background:none; border:1.5px solid #0f2557; border-radius:6px; padding:5px 14px; cursor:pointer; font-family:'DM Sans',sans-serif; font-weight:600;">
+    Change Photo
+  </button>
+  <p style="font-size:11px; color:#9aa3bb; margin-top:6px;">Click the photo or button to upload</p>
+</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+        <div><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">First Name</label><input id="m-firstname" type="text" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;"/></div>
+        <div><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">Last Name</label><input id="m-lastname" type="text" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;"/></div>
+      </div>
+      <div style="margin-bottom:14px;"><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">Middle Name</label><input id="m-middlename" type="text" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;"/></div>
+      <div style="margin-bottom:14px;"><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">Email Address</label><input id="m-email" type="email" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;"/></div>
+      <div style="margin-bottom:14px;"><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">Address</label><input id="m-address" type="text" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;"/></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px;">
+        <div><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">Course</label>
+          <select id="m-course" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;">
+            <option value="BSIT">BSIT</option>
+            <option value="BSCS">BSCS</option>
+            <option value="BSIS">BSIS</option>
+            <option value="ACT">ACT</option>
+          </select>
+        </div>
+        <div><label style="font-size:12px; font-weight:600; color:#4a5578; display:block; margin-bottom:5px;">Year Level</label>
+          <select id="m-level" style="width:100%; padding:10px 12px; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; background:#f4f6fb;">
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <button id="modal-cancel" style="padding:11px 20px; background:#fff; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; color:#4a5578;">Cancel</button>
+        <button id="modal-save" style="flex:1; padding:11px 20px; background:linear-gradient(135deg,#0f2557,#1a3a7a); color:#fff; border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+   <!-- CROPPER MODAL -->
+   <div id="crop-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
+   <div style="background:#fff; border-radius:16px; width:100%; max-width:460px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="background:#0f2557; padding:14px 20px; border-bottom:3px solid #c9a227; display:flex; align-items:center; justify-content:space-between;">
+      <h3 style="color:#fff; font-family:'DM Sans',sans-serif; font-size:16px; font-weight:700;">Adjust Photo</h3>
+      <button id="close-crop" style="background:none; border:none; color:rgba(255,255,255,0.7); font-size:20px; cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:20px;">
+      <div style="width:100%; height:300px; overflow:hidden; border-radius:10px; background:#000;">
+        <img id="crop-image" src="" style="max-width:100%;"/>
+      </div>
+      <p style="font-size:12px; color:#9aa3bb; text-align:center; margin-top:10px; font-family:'DM Sans',sans-serif;">
+        Drag to reposition · Scroll to zoom
+      </p>
+      <div style="display:flex; gap:12px; margin-top:16px;">
+        <button id="cancel-crop" style="flex:1; padding:11px; background:#fff; border:1.5px solid #dde2ef; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; color:#4a5578;">Cancel</button>
+        <button id="confirm-crop" style="flex:1; padding:11px; background:linear-gradient(135deg,#0f2557,#1a3a7a); color:#fff; border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+          ✓ Use This Photo
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <script>
+    // ══════════════════════════════════
+    // HELPERS
+    // ══════════════════════════════════
+    let user = null;
+    let allSitins = [];
+    let allFeedbacks = [];
+    let summaryStats = { total_hours:0, total_sessions:0, avg_duration:'—', longest_session:'—' };
+
+    function formatTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    }
+    function timeAgo(iso) {
+      const diff = Date.now() - new Date(iso).getTime();
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return 'Just now';
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      return `${Math.floor(hrs/24)}d ago`;
+    }
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.textContent = msg;
+      toast.style.cssText = `position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#0f2557;color:#fff;padding:14px 28px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;z-index:9999;box-shadow:0 8px 30px rgba(15,37,87,0.3);border-bottom:3px solid #c9a227;animation:slideUp 0.4s ease both;`;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.transition='opacity 0.5s'; toast.style.opacity='0'; setTimeout(()=>toast.remove(),500); }, 2500);
+    }
+
+    // ══════════════════════════════════
+    // LOAD SESSION & INIT
+    // ══════════════════════════════════
+    async function init() {
+      const res  = await fetch('api/auth.php?action=check');
+      const data = await res.json();
+      if (!data.success || data.role !== 'student') {
+        window.location.href = 'index.html'; return;
+      }
+      user = data.user;
+
+      // Fill info panel
+      document.getElementById('d-name').textContent    = `${user.firstname} ${user.lastname}`;
+      document.getElementById('d-course').textContent  = user.course;
+      document.getElementById('d-year').textContent    = user.level;
+      document.getElementById('d-email').textContent   = user.email;
+      document.getElementById('d-address').textContent = user.address || '—';
+      document.getElementById('d-session').textContent = user.sessions;
+
+      // Avatar
+      const img = document.getElementById('student-img');
+      if (user.avatar) {
+        img.src = user.avatar; img.style.display = 'block';
+        document.getElementById('avatar-fb').style.display = 'none';
+      } else {
+        img.style.display = 'none';
+        document.getElementById('avatar-fb').style.display = 'flex';
+        document.getElementById('avatar-fb').textContent = (user.firstname.charAt(0)+user.lastname.charAt(0)).toUpperCase();
+      }
+
+      // Welcome screen logic (show only once per session)
+      const welcome = document.getElementById('welcome-screen');
+      const main    = document.getElementById('main-dashboard');
+      if (!sessionStorage.getItem('welcomeShown')) {
+        sessionStorage.setItem('welcomeShown', 'true');
+        document.getElementById('welcome-name').textContent = `Welcome, ${user.firstname} ${user.lastname}!`;
+        document.getElementById('welcome-info').textContent = `${user.course} - Level ${user.level} | ${user.email}`;
+        setTimeout(() => {
+          welcome.classList.add('hide');
+          setTimeout(() => { welcome.style.display='none'; main.classList.add('show'); }, 600);
+        }, 1000);
+      } else {
+        welcome.style.display = 'none';
+        main.classList.add('show');
+      }
+
+      // Load everything
+      await Promise.all([loadAnnouncements(), loadNotifications(), loadSitinsAndFeedback()]);
+
+      // Poll every 8s for notifications & session count
+      setInterval(async () => {
+        await loadNotifications();
+        const r = await fetch('api/auth.php?action=check').then(x=>x.json());
+        if (r.success && r.user) {
+          user.sessions = r.user.sessions;
+          document.getElementById('d-session').textContent = r.user.sessions;
+        }
+        if (currentView === 'history') renderHistory();
+      }, 8000);
+
+      // Auto-activate scheduled reservations every 30s (silent background poll)
+      async function pollAutoActivate() {
+        try {
+          const r = await fetch('api/sitins.php?action=auto_activate', {method:'POST'}).then(x=>x.json());
+          if (r.success && r.count > 0) {
+            // Some sit-ins just started — refresh notifications and lab view
+            await loadNotifications();
+            if (currentView === 'lab') refreshLabs();
+            showToast('🎉 Your scheduled sit-in has started!');
+          }
+        } catch(e) {}
+      }
+      pollAutoActivate();
+      setInterval(pollAutoActivate, 30000);
+
+      // Deep Linking Support
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get('view');
+      if (v === 'history') showHistory();
+      else if (v === 'summary') showSummary();
+      else if (v === 'reservation') showLab();
+      else if (v === 'profile') openModal();
+    }
+
+    // ══════════════════════════════════
+    // LOGOUT
+    // ══════════════════════════════════
+    async function logout() {
+      sessionStorage.removeItem('welcomeShown');
+      await fetch('api/auth.php?action=logout');
+      window.location.href = 'index.html';
+    }
+    document.getElementById('welcome-logout-btn').addEventListener('click', logout);
+    document.getElementById('logout-btn').addEventListener('click', (e) => { e.preventDefault(); logout(); });
+
+    // ══════════════════════════════════
+    // ANNOUNCEMENTS
+    // ══════════════════════════════════
+    async function loadAnnouncements() {
+      const res  = await fetch('api/announcements.php?action=list');
+      const data = await res.json();
+      if (!data.success) return;
+      const body = document.querySelector('.announce-body');
+      if (!data.data.length) return;
+      body.innerHTML = '';
+      data.data.forEach(a => {
+        const d = new Date(a.posted_at);
+        const dateStr = d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'2-digit'});
+        const item = document.createElement('div');
+        item.className = 'announce-item';
+        item.innerHTML = `<div class="announce-meta">${a.author} | ${dateStr}</div>
+                          <div class="announce-text">${a.content}</div>`;
+        body.appendChild(item);
+      });
+    }
+
+    // ══════════════════════════════════
+    // NOTIFICATIONS
+    // ══════════════════════════════════
+    async function loadNotifications() {
+      const res  = await fetch('api/notifications.php?action=list');
+      const data = await res.json();
+      if (!data.success) return;
+      renderNotifications(data.data, data.unread);
+    }
+
+    function renderNotifications(notifs, unread) {
+      const list  = document.getElementById('notif-list');
+      const badge = document.getElementById('notif-badge');
+      if (unread > 0) {
+        badge.textContent = unread > 9 ? '9+' : unread;
+        badge.style.display = 'inline-flex';
+      } else { badge.style.display = 'none'; }
+
+      if (!notifs || !notifs.length) {
+        list.innerHTML = '<div class="notif-empty">No notifications yet</div>'; return;
+      }
+      list.innerHTML = notifs.slice(0,30).map(n => {
+        let iconClass, emoji;
+        if      (n.type === 'approved') { iconClass = 'approved'; emoji = '✅'; }
+        else if (n.type === 'rejected') { iconClass = 'rejected'; emoji = '❌'; }
+        else if (n.type === 'done')     { iconClass = 'done';     emoji = '✅'; }
+        else if (n.type === 'announce') { iconClass = 'announce'; emoji = '📢'; }
+        else                            { iconClass = 'sitin';    emoji = '💻'; }
+        return `<div class="notif-item ${n.is_read ? '' : 'unread'}">
+          <div class="notif-icon ${iconClass}">${emoji}</div>
+          <div class="notif-text"><strong>${n.title}</strong><br/>${n.body}
+            <div class="notif-time">${timeAgo(n.created_at)}</div>
+          </div></div>`;
+      }).join('');
+    }
+
+    document.getElementById('notif-mark-read').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await fetch('api/notifications.php?action=mark_read', {method:'POST'});
+      await loadNotifications();
+    });
+    document.getElementById('notif-toggle-btn').addEventListener('click', (e) => {
+      e.preventDefault();
+      const menu = document.getElementById('notif-menu');
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    });
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('notif-dropdown').contains(e.target))
+        document.getElementById('notif-menu').style.display = '';
+    });
+
+    // ══════════════════════════════════
+    // SIT-IN HISTORY & FEEDBACK DATA
+    // ══════════════════════════════════
+    async function loadSitinsAndFeedback() {
+      const [sr, fr] = await Promise.all([
+        fetch('api/sitins.php?action=my_summary').then(r=>r.json()),
+        fetch('api/feedback.php?action=my_feedback').then(r=>r.json())
+      ]);
+      if (sr.success) {
+        allSitins    = sr.history || [];
+        summaryStats = { total_hours: sr.total_hours, total_sessions: sr.total_sessions, avg_duration: sr.avg_duration, longest_session: sr.longest_session };
+      } else { allSitins = []; }
+      allFeedbacks = fr.success ? fr.data : [];
+    }
+
+    // ══════════════════════════════════
+    // VIEW NAVIGATION
+    // ══════════════════════════════════
+    let currentView = 'home';
+
+    const ALL_VIEWS = ['main-dashboard','history-view','summary-view','lab-view'];
+    const ALL_NAV   = ['nav-home-btn','nav-history-btn','nav-summary-btn','nav-lab-btn'];
+
+    function switchView(viewId, navId) {
+      ALL_VIEWS.forEach(v => {
+        const el = document.getElementById(v);
+        if (v === 'main-dashboard') {
+          viewId === 'main-dashboard' ? el.classList.remove('hidden-for-history') : el.classList.add('hidden-for-history');
+        } else {
+          viewId === v ? el.classList.add('active') : el.classList.remove('active');
+        }
+      });
+      ALL_NAV.forEach(n => document.getElementById(n)?.classList.remove('nav-active-link'));
+      if (navId) document.getElementById(navId)?.classList.add('nav-active-link');
+    }
+
+    function showHistory() {
+      currentView = 'history';
+      switchView('history-view', 'nav-history-btn');
+      loadSitinsAndFeedback().then(renderHistory);
+    }
+    function showHome() {
+      currentView = 'home';
+      switchView('main-dashboard', 'nav-home-btn');
+    }
+    function showSummary() {
+      currentView = 'summary';
+      switchView('summary-view', 'nav-summary-btn');
+      loadSitinsAndFeedback().then(renderSummary);
+    }
+    function showLab() {
+      currentView = 'lab';
+      switchView('lab-view', 'nav-lab-btn');
+      refreshLabs();
+    }
+
+    document.getElementById('nav-history-btn').addEventListener('click', (e)=>{ e.preventDefault(); showHistory(); });
+    document.getElementById('nav-home-btn').addEventListener('click',    (e)=>{ e.preventDefault(); showHome(); });
+    document.getElementById('nav-summary-btn').addEventListener('click', (e)=>{ e.preventDefault(); showSummary(); });
+    document.getElementById('nav-lab-btn').addEventListener('click',     (e)=>{ e.preventDefault(); showLab(); });
+    document.getElementById('back-home-btn').addEventListener('click', showHome);
+    document.getElementById('summary-back-btn').addEventListener('click', showHome);
+    document.getElementById('lab-back-btn').addEventListener('click', showHome);
+
+    // ══════════════════════════════════
+    // HISTORY RENDER
+    // ══════════════════════════════════
+    function renderHistory() {
+      if (!user) return;
+      const q = document.getElementById('history-search').value.trim().toLowerCase();
+      let mySitins = allSitins.filter(s => !q || s.lab.toLowerCase().includes(q) || s.purpose.toLowerCase().includes(q));
+
+      const tbody = document.getElementById('history-tbody');
+      if (!mySitins.length) {
+        tbody.innerHTML = `<tr><td colspan="8"><div class="history-empty"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><p>No sit-in records found.</p></div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = mySitins.map((s,i) => {
+        const fb = allFeedbacks.find(f => f.sit_id === s.sit_id);
+        const statusClass = s.status==='Active' ? 'badge-blue' : 'badge-green';
+        let fbCell;
+        if (s.status !== 'Done') {
+          fbCell = '<span style="color:var(--gray-400);font-size:12px;">—</span>';
+        } else if (fb) {
+          fbCell = `<div style="cursor:pointer;" onclick="openFeedback('${s.sit_id}')"><span style="color:var(--gold);font-size:14px;">${'★'.repeat(fb.rating)}${'☆'.repeat(5-fb.rating)}</span>${fb.comment?`<div style="font-size:11px;color:var(--gray-600);font-style:italic;margin-top:3px;">"${fb.comment}"</div>`:''}</div>`;
+        } else {
+          fbCell = `<button class="btn-feedback" onclick="openFeedback('${s.sit_id}')">📝 Feedback</button>`;
+        }
+        return `<tr>
+          <td>${i+1}</td><td>${s.lab}</td><td>${s.purpose}</td>
+          <td>${formatTime(s.time_in)}</td><td>${s.time_out ? formatTime(s.time_out) : '—'}</td>
+          <td><strong>${s.duration || '—'}</strong></td>
+          <td><span class="badge ${statusClass}">${s.status}</span></td>
+          <td>${fbCell}</td></tr>`;
+      }).join('');
+    }
+
+    // ══════════════════════════════════
+    // SIT-IN SUMMARY
+    // ══════════════════════════════════
+    function renderSummary() {
+      // Fill stat cards
+      document.getElementById('ss-hours').textContent    = summaryStats.total_hours + 'h';
+      document.getElementById('ss-sessions').textContent = summaryStats.total_sessions;
+      document.getElementById('ss-avg').textContent      = summaryStats.avg_duration;
+      document.getElementById('ss-longest').textContent  = summaryStats.longest_session;
+
+      // Sessions table
+      const tbody = document.getElementById('summary-tbody');
+      if (!allSitins.length) {
+        tbody.innerHTML = `<tr><td colspan="8"><div class="summary-empty">No sessions recorded yet.</div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = allSitins.map((s, i) => {
+        const d       = s.time_in ? new Date(s.time_in) : null;
+        const dateStr = d ? d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'2-digit'}) : '—';
+        const timeIn  = d ? d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—';
+        const dOut    = s.time_out ? new Date(s.time_out) : null;
+        const timeOut = dOut ? dOut.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—';
+        const statusClass = s.status === 'Active' ? 'badge-blue' : 'badge-green';
+        return `<tr>
+          <td>${i+1}</td>
+          <td>${dateStr}</td>
+          <td>${timeIn}</td>
+          <td>${timeOut}</td>
+          <td><strong>${s.duration || '—'}</strong></td>
+          <td>${s.lab}</td>
+          <td>${s.purpose}</td>
+          <td><span class="badge ${statusClass}">${s.status}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ══════════════════════════════════
+    // LAB AVAILABILITY
+    // ══════════════════════════════════
+    async function refreshLabs() {
+      document.getElementById('labs-container').innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--gray-400);">Loading lab data…</div>';
+      try {
+        const res  = await fetch('api/sitins.php?action=lab_status');
+        const data = await res.json();
+        if (!data.success) throw new Error();
+        renderLabGrid(data.labs);
+      } catch(e) {
+        document.getElementById('labs-container').innerHTML = '<div style="text-align:center;padding:60px 20px;color:#ef4444;">Failed to load lab data.</div>';
+      }
+    }
+
+    function renderLabGrid(labs) {
+      const grid = document.createElement('div');
+      grid.className = 'labs-grid';
+      labs.forEach(lab => {
+        const takenPCs  = lab.pcs || {};
+        const totalUsed = (lab.active || 0) + (lab.pending || 0) + (lab.scheduled || 0);
+        const pct       = lab.capacity > 0 ? (totalUsed / lab.capacity) * 100 : 0;
+        const isFull    = lab.available === 0;
+        const isBusy    = pct >= 70 && !isFull;
+        const badgeTxt  = isFull ? 'FULL' : isBusy ? 'BUSY' : 'OPEN';
+        const badgeCls  = isFull ? 'full' : isBusy ? 'busy' : 'open';
+        const fillCls   = isFull ? 'full' : isBusy ? 'busy' : '';
+        // Build numbered PC grid
+        let seatHTML = '';
+        for (let i = 1; i <= lab.capacity; i++) {
+          const status = takenPCs[i];
+          let cls, titleTxt, clickable = false;
+          if (status === 'Active')    { cls = 'occupied';   titleTxt = `PC ${i} – Occupied`; }
+          else if (status === 'Pending')   { cls = 'pending-pc'; titleTxt = `PC ${i} – Pending Approval`; }
+          else if (status === 'Scheduled') { cls = 'pending-pc'; titleTxt = `PC ${i} – Scheduled (Approved)`; }
+          else                        { cls = 'available';  titleTxt = `PC ${i} – Available (click to select)`; clickable = true; }
+          seatHTML += `<div class="seat ${cls}" title="${titleTxt}" data-pc="${i}" data-lab="${lab.name}" ${clickable ? 'onclick="selectPC(this)"' : ''}><span class="seat-num">${i}</span></div>`;
+        }
+        const card = document.createElement('div');
+        card.className = 'lab-card';
+        card.innerHTML = `
+          <div class="lab-card-header">
+            <span class="lab-card-name">🖥️ ${lab.name}</span>
+            <span class="lab-status-badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <div class="lab-card-body">
+            <div class="lab-counts">
+              <span>🔴 <strong>${lab.active||0}</strong> active</span>
+              <span>🟡 <strong>${(lab.pending||0)+(lab.scheduled||0)}</strong> reserved</span>
+              <span>🟢 <strong>${lab.available}</strong> available</span>
+            </div>
+            <div class="occ-bar"><div class="occ-fill ${fillCls}" style="width:${pct.toFixed(1)}%"></div></div>
+            <p style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">🟩 Available &nbsp;|&nbsp; 🟦 Occupied &nbsp;|&nbsp; 🟨 Pending &nbsp;|&nbsp; 🟡 Selected</p>
+            <div class="seat-grid pc-grid" id="grid-${lab.name.replace(/\s/g,'_')}">${seatHTML}</div>
+            <button class="btn-reserve-lab" id="btn-${lab.name.replace(/\s/g,'_')}" onclick="openReserveModal('${lab.name}')" ${isFull?'disabled':''}>
+              ${isFull ? '🚫 Lab Full' : '💺 Reserve Selected PC'}
+            </button>
+          </div>`;
+        grid.appendChild(card);
+      });
+      document.getElementById('labs-container').innerHTML = '';
+      document.getElementById('labs-container').appendChild(grid);
+    }
+
+    // Track selected PC per lab
+    const selectedPCs = {}; // labName => pcNumber
+    function selectPC(el) {
+      const pc  = parseInt(el.dataset.pc);
+      const lab = el.dataset.lab;
+      const gridId = 'grid-' + lab.replace(/\s/g,'_');
+      // Deselect previous
+      document.querySelectorAll(`#${gridId} .seat.selected`).forEach(s => {
+        s.classList.remove('selected'); s.classList.add('available');
+      });
+      if (selectedPCs[lab] === pc) {
+        // Toggle off
+        delete selectedPCs[lab];
+      } else {
+        selectedPCs[lab] = pc;
+        el.classList.remove('available'); el.classList.add('selected');
+      }
+    }
+
+    // ── Reserve Modal ──────────────────
+    let selectedLabName = '';
+    function openReserveModal(labName) {
+      const pc = selectedPCs[labName];
+      if (!pc) {
+        showToast('⚠️ Please click on an available PC (green) first to select it.');
+        return;
+      }
+      selectedLabName = labName;
+      document.getElementById('reserve-lab-tag').textContent = labName;
+      document.getElementById('reserve-pc-tag').textContent  = 'PC ' + pc;
+      document.getElementById('reserve-purpose').value = '';
+      // Pre-fill date to today, time to 1 hour from now
+      const now = new Date();
+      now.setHours(now.getHours() + 1, 0, 0, 0);
+      const yyyy = now.getFullYear();
+      const mm   = String(now.getMonth()+1).padStart(2,'0');
+      const dd   = String(now.getDate()).padStart(2,'0');
+      const hh   = String(now.getHours()).padStart(2,'0');
+      const min  = String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('reserve-date').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('reserve-time').value = `${hh}:${min}`;
+      document.getElementById('reserve-date').min   = `${yyyy}-${mm}-${dd}`;
+      updateSchedPreview();
+      const al = document.getElementById('reserve-alert');
+      al.style.display = 'none';
+      document.getElementById('reserve-overlay').classList.add('open');
+    }
+    function updateSchedPreview() {
+      const d = document.getElementById('reserve-date').value;
+      const t = document.getElementById('reserve-time').value;
+      const prev = document.getElementById('reserve-sched-preview');
+      if (d && t) {
+        const dt = new Date(d + 'T' + t);
+        prev.style.display = 'block';
+        prev.textContent = '📅 Scheduled for: ' + dt.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      } else { prev.style.display = 'none'; }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('reserve-date').addEventListener('change', updateSchedPreview);
+      document.getElementById('reserve-time').addEventListener('change', updateSchedPreview);
+    });
+    function closeReserveModal() {
+      document.getElementById('reserve-overlay').classList.remove('open');
+    }
+    document.getElementById('reserve-close-btn').addEventListener('click', closeReserveModal);
+    document.getElementById('reserve-cancel-btn').addEventListener('click', closeReserveModal);
+
+    document.getElementById('reserve-confirm-btn').addEventListener('click', async () => {
+      const purpose  = document.getElementById('reserve-purpose').value;
+      const dateVal  = document.getElementById('reserve-date').value;
+      const timeVal  = document.getElementById('reserve-time').value;
+      const pc       = selectedPCs[selectedLabName];
+      const al = document.getElementById('reserve-alert');
+      const showAl = (msg, type) => {
+        al.textContent = msg; al.style.display = 'block';
+        al.style.background = type==='error' ? '#fee2e2' : '#d1fae5';
+        al.style.color      = type==='error' ? '#991b1b' : '#065f46';
+        al.style.border     = type==='error' ? '1px solid #fca5a5' : '1px solid #6ee7b7';
+      };
+      if (!purpose)          { showAl('Please select a purpose.', 'error'); return; }
+      if (!pc)               { showAl('No PC selected. Close and click a green PC.', 'error'); return; }
+      if (!dateVal||!timeVal){ showAl('Please select a schedule date and time.', 'error'); return; }
+      const schedDt = new Date(dateVal + 'T' + timeVal);
+      if (schedDt <= new Date(Date.now() + 60000)) {
+        showAl('Schedule must be at least 1 minute in the future.', 'error'); return;
+      }
+      // Format as MySQL datetime
+      const pad = n => String(n).padStart(2,'0');
+      const scheduled_at = `${schedDt.getFullYear()}-${pad(schedDt.getMonth()+1)}-${pad(schedDt.getDate())} ${pad(schedDt.getHours())}:${pad(schedDt.getMinutes())}:00`;
+      const btn = document.getElementById('reserve-confirm-btn');
+      btn.disabled = true; btn.textContent = 'Submitting…';
+      const form = new FormData();
+      form.append('purpose',      purpose);
+      form.append('lab',          selectedLabName);
+      form.append('pc_number',    pc);
+      form.append('scheduled_at', scheduled_at);
+      const res  = await fetch('api/sitins.php?action=register_self', {method:'POST', body:form});
+      const data = await res.json();
+      btn.disabled = false; btn.textContent = '📤 Submit Reservation';
+      if (data.success) {
+        closeReserveModal();
+        delete selectedPCs[selectedLabName];
+        const schedStr = schedDt.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        showToast(`⏳ Reservation for ${schedStr} submitted! Awaiting admin approval.`);
+        refreshLabs();
+        loadSitinsAndFeedback();
+      } else {
+        showAl(data.error || 'Reservation failed.', 'error');
+      }
+    });
+
+    // ══════════════════════════════════
+    // FEEDBACK MODAL
+    // ══════════════════════════════════
+    let currentFeedbackSitId = null;
+    let selectedRating = 0;
+
+    function openFeedback(sitId) {
+      currentFeedbackSitId = sitId;
+      selectedRating = 0;
+      const sitin = allSitins.find(s => s.sit_id === sitId);
+      if (!sitin) return;
+      const existing = allFeedbacks.find(f => f.sit_id === sitId);
+
+      document.getElementById('fb-info').innerHTML = `
+        <div class="fb-info-row"><span>Lab</span><strong>${sitin.lab}</strong></div>
+        <div class="fb-info-row"><span>Purpose</span><strong>${sitin.purpose}</strong></div>
+        <div class="fb-info-row"><span>Date</span><strong>${formatTime(sitin.time_in)}</strong></div>`;
+
+      if (existing) {
+        document.getElementById('fb-form-area').style.display = 'none';
+        document.getElementById('fb-submitted-area').style.display = 'block';
+        document.getElementById('fb-submitted-area').innerHTML = `
+          <div class="fb-submitted-view">
+            <p style="font-size:14px;font-weight:600;color:var(--navy-dark);margin-bottom:8px;">Your Feedback</p>
+            <div class="stars-display">${'★'.repeat(existing.rating)}${'☆'.repeat(5-existing.rating)}</div>
+            ${existing.comment?`<div class="fb-comment-display">"${existing.comment}"</div>`:''}
+            <p style="font-size:12px;color:var(--gray-400);margin-top:12px;">Submitted on ${formatTime(existing.submitted_at)}</p>
+          </div>`;
+      } else {
+        document.getElementById('fb-form-area').style.display = 'block';
+        document.getElementById('fb-submitted-area').style.display = 'none';
+        document.getElementById('fb-comment').value = '';
+        document.querySelectorAll('.fb-star').forEach(s => s.classList.remove('active'));
+      }
+      document.getElementById('fb-overlay').classList.add('open');
+    }
+
+    document.querySelectorAll('.fb-star').forEach(star => {
+      star.addEventListener('click', () => {
+        selectedRating = parseInt(star.dataset.v);
+        document.querySelectorAll('.fb-star').forEach(s => s.classList.toggle('active', parseInt(s.dataset.v) <= selectedRating));
+      });
+      star.addEventListener('mouseenter', () => {
+        const v = parseInt(star.dataset.v);
+        document.querySelectorAll('.fb-star').forEach(s => s.style.color = parseInt(s.dataset.v)<=v?'var(--gold)':'var(--gray-200)');
+      });
+      star.addEventListener('mouseleave', () => document.querySelectorAll('.fb-star').forEach(s => s.style.color=''));
+    });
+
+    function closeFeedback() { document.getElementById('fb-overlay').classList.remove('open'); currentFeedbackSitId=null; selectedRating=0; }
+    document.getElementById('fb-close').addEventListener('click', closeFeedback);
+    document.getElementById('fb-cancel').addEventListener('click', closeFeedback);
+
+    document.getElementById('fb-submit').addEventListener('click', async () => {
+      if (selectedRating === 0) { showToast('⚠️ Please select a star rating.'); return; }
+      const form = new FormData();
+      form.append('sit_id', currentFeedbackSitId);
+      form.append('rating', selectedRating);
+      form.append('comment', document.getElementById('fb-comment').value.trim());
+      const res  = await fetch('api/feedback.php?action=submit', {method:'POST', body:form});
+      const data = await res.json();
+      if (data.success) {
+        showToast('⭐ Feedback submitted successfully!');
+        await loadSitinsAndFeedback();
+        closeFeedback();
+        renderHistory();
+      } else { showToast('❌ ' + (data.error||'Failed to submit feedback.')); }
+    });
+
+    // ══════════════════════════════════
+    // EDIT PROFILE MODAL
+    // ══════════════════════════════════
+    function openModal() {
+      document.getElementById('m-firstname').value  = user.firstname;
+      document.getElementById('m-lastname').value   = user.lastname;
+      document.getElementById('m-middlename').value = user.middlename || '';
+      document.getElementById('m-email').value      = user.email;
+      document.getElementById('m-address').value    = user.address || '';
+      document.getElementById('m-course').value     = user.course;
+      document.getElementById('m-level').value      = user.level;
+      document.getElementById('edit-modal').style.display = 'flex';
+      const initials = (user.firstname.charAt(0)+user.lastname.charAt(0)).toUpperCase();
+      document.getElementById('modal-avatar-initials').textContent = initials;
+      const modalImg = document.getElementById('modal-avatar-img');
+      if (user.avatar) { modalImg.src=user.avatar; modalImg.style.display='block'; document.getElementById('modal-avatar-initials').style.display='none'; }
+      else { modalImg.style.display='none'; document.getElementById('modal-avatar-initials').style.display='block'; }
+    }
+    function closeModal() { document.getElementById('edit-modal').style.display='none'; }
+    document.getElementById('close-modal').addEventListener('click', closeModal);
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+    document.getElementById('modal-save').addEventListener('click', async () => {
+      const firstname = document.getElementById('m-firstname').value.trim();
+      const lastname  = document.getElementById('m-lastname').value.trim();
+      const middle    = document.getElementById('m-middlename').value.trim();
+      const email     = document.getElementById('m-email').value.trim();
+      const address   = document.getElementById('m-address').value.trim();
+      const course    = document.getElementById('m-course').value;
+      const level     = document.getElementById('m-level').value;
+      const al        = document.getElementById('modal-alert');
+
+      if (!firstname||!lastname||!email) {
+        al.textContent='Please fill in all required fields.'; al.style.display='block';
+        al.style.background='#fee2e2'; al.style.color='#991b1b'; al.style.border='1px solid #fca5a5'; return;
+      }
+
+      // Check if avatar was changed in modal
+      const modalImg  = document.getElementById('modal-avatar-img');
+      const newAvatar = (modalImg.style.display!=='none' && modalImg.src && modalImg.src !== window.location.href) ? modalImg.src : null;
+
+      // Save profile info
+      const form = new FormData();
+      form.append('firstname',  firstname); form.append('lastname',   lastname);
+      form.append('middlename', middle);    form.append('email',      email);
+      form.append('address',    address);   form.append('course',     course);
+      form.append('level',      level);
+
+      const res  = await fetch('api/students.php?action=update_profile', {method:'POST', body:form});
+      const data = await res.json();
+      if (!data.success) { al.textContent=data.error||'Failed to update.'; al.style.display='block'; return; }
+
+      // Save avatar if changed
+      if (newAvatar && newAvatar !== user.avatar) {
+        const aForm = new FormData(); aForm.append('avatar', newAvatar);
+        await fetch('api/students.php?action=update_avatar', {method:'POST', body:aForm});
+        user.avatar = newAvatar;
+      }
+
+      // Update UI
+      user.firstname=firstname; user.lastname=lastname; user.middlename=middle;
+      user.email=email; user.address=address; user.course=course; user.level=level;
+      document.getElementById('d-name').textContent    = `${firstname} ${lastname}`;
+      document.getElementById('d-course').textContent  = course;
+      document.getElementById('d-year').textContent    = level;
+      document.getElementById('d-email').textContent   = email;
+      document.getElementById('d-address').textContent = address||'—';
+      const dashImg = document.getElementById('student-img');
+      if (user.avatar) { dashImg.src=user.avatar; dashImg.style.display='block'; document.getElementById('avatar-fb').style.display='none'; }
+      else { dashImg.style.display='none'; document.getElementById('avatar-fb').style.display='flex'; document.getElementById('avatar-fb').textContent=(firstname.charAt(0)+lastname.charAt(0)).toUpperCase(); }
+
+      closeModal();
+      showToast('✅ Profile updated successfully!');
+    });
+
+    // ── CROPPER ───────────────────────────────────────────
+    let cropper = null;
+    document.getElementById('avatar-upload').addEventListener('change', function() {
+      const file = this.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const cropImage = document.getElementById('crop-image');
+        cropImage.src = e.target.result;
+        document.getElementById('crop-modal').style.display = 'flex';
+        if (cropper) { cropper.destroy(); cropper = null; }
+        cropper = new Cropper(cropImage, { aspectRatio:1, viewMode:1, dragMode:'move', autoCropArea:1, restore:false, guides:false, center:false, highlight:false, cropBoxMovable:false, cropBoxResizable:false, toggleDragModeOnDblclick:false });
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('confirm-crop').addEventListener('click', () => {
+      if (!cropper) return;
+      const canvas = cropper.getCroppedCanvas({width:200,height:200});
+      const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      document.getElementById('modal-avatar-img').src = croppedDataUrl;
+      document.getElementById('modal-avatar-img').style.display = 'block';
+      document.getElementById('modal-avatar-initials').style.display = 'none';
+      cropper.destroy(); cropper = null;
+      document.getElementById('crop-modal').style.display = 'none';
+      document.getElementById('avatar-upload').value = '';
+    });
+    ['close-crop','cancel-crop'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+      if (cropper) { cropper.destroy(); cropper = null; }
+      document.getElementById('crop-modal').style.display = 'none';
+      document.getElementById('avatar-upload').value = '';
+    }));
+
+    // ── KICK OFF ──────────────────────────────────────────
+    init();
+  </script>
+</body>
+</html>

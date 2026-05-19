@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Software List – CCS Sit-in Monitoring</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap"
+    rel="stylesheet" />
+  <link href="assets/theme.css" rel="stylesheet" />
+  <script src="assets/theme.js"></script>
+  <style>
+    :root {
+      --navy: #1a3a6b;
+      --navy-dark: #0f2557;
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --white: #fff;
+      --off-white: #f4f6fb;
+      --gray-100: #eef1f7;
+      --gray-200: #dde2ef;
+      --gray-400: #9aa3bb;
+      --gray-600: #4a5578;
+      --gray-800: #1e2642;
+      --green: #10b981;
+      --green-light: #d1fae5;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--off-white);
+      min-height: 100vh;
+      color: var(--gray-800);
+    }
+
+    /* NAVBAR */
+    .navbar {
+      background: var(--navy-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      height: 50px;
+      border-bottom: 2px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 13.5px;
+      padding: 5px 11px;
+      border-radius: 5px;
+      transition: all 0.2s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active,
+    .nav-active-link {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .nav-logout {
+      background: var(--gold) !important;
+      color: var(--navy-dark) !important;
+      font-weight: 700 !important;
+    }
+
+    /* NOTIFICATIONS */
+    .notif-badge {
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 10px;
+      margin-left: 2px;
+      font-weight: 700;
+    }
+
+    .dropdown { position: relative; }
+    .dropdown-menu { display: none; position: absolute; top: 100%; right: 0; width: 320px; background: #fff; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); z-index: 500; overflow: hidden; margin-top: 10px; }
+    .notif-header-bar { background: var(--navy); color: #fff; padding: 12px 16px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .notif-clear-btn { background: none; border: none; color: #fff; font-size: 11px; cursor: pointer; opacity: 0.8; }
+    .notif-clear-btn:hover { opacity: 1; }
+    #notif-list { max-height: 360px; overflow-y: auto; }
+    .notif-item { padding: 12px 16px; border-bottom: 1px solid #eef1f7; font-size: 13px; display: flex; gap: 12px; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item.unread { background: #f8fafc; }
+    .notif-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+    .notif-icon.approved { background: #d1fae5; color: #059669; }
+    .notif-icon.rejected { background: #fee2e2; color: #dc2626; }
+    .notif-icon.sitin { background: #dbeafe; color: #2563eb; }
+    .notif-text { flex: 1; }
+    .notif-time { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .notif-empty { padding: 30px 20px; text-align: center; color: #94a3b8; }
+
+    /* PAGE */
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      color: var(--navy-dark);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 18px;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+
+    /* SOFTWARE GRID */
+    .software-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .software-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 4px 12px rgba(15, 37, 87, 0.05);
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: transform 0.2s;
+    }
+
+    .software-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+    }
+
+    .sw-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--gray-100);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .sw-details {
+      flex: 1;
+    }
+
+    .sw-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      margin-bottom: 2px;
+    }
+
+    .sw-desc {
+      font-size: 12px;
+      color: var(--gray-400);
+      line-height: 1.4;
+      margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .sw-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-badge::before {
+      content: "●";
+      font-size: 12px;
+    }
+
+    .lab-badges {
+      display: flex;
+      gap: 4px;
+    }
+
+    .lab-badge {
+      font-size: 9px;
+      font-weight: 700;
+      background: var(--gray-100);
+      color: var(--gray-600);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .lab-badge.all {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .refresh-btn {
+      background: var(--navy-dark);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .refresh-btn:hover {
+      background: var(--navy);
+    }
+
+    @media (max-width: 600px) {
+      .software-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">College of Computer Studies Sit-in Monitoring System</div>
+    <div class="nav-links">
+      <div class="dropdown" id="notif-dropdown">
+        <a href="#" id="notif-toggle-btn">Notification <span id="notif-badge" class="notif-badge" style="display:none;">0</span> ▾</a>
+        <div class="dropdown-menu notif-menu" id="notif-menu">
+          <div class="notif-header-bar">
+            <span>Notifications</span>
+            <button class="notif-clear-btn" id="notif-mark-read">Mark all read</button>
+          </div>
+          <div id="notif-list">
+            <div class="notif-empty">No notifications yet</div>
+          </div>
+        </div>
+      </div>
+      <a href="dashboard.html">Home</a>
+      <a href="dashboard.html?view=profile">Edit Profile</a>
+      <a href="dashboard.html?view=history">History</a>
+      <a href="dashboard.html?view=summary">My Summary</a>
+      <a href="dashboard.html?view=reservation">Reservation</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="software-list.html" class="nav-active-link">Software</a>
+      <a href="#" id="logout-btn" class="nav-logout">Log out</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="page-header">
+      <h1 class="page-title">🖥️ Available Software</h1>
+      <button class="refresh-btn" onclick="loadSoftware()">
+        <span>🔄</span> Refresh
+      </button>
+    </div>
+
+    <div class="software-grid" id="software-container">
+      <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--gray-400);">Loading available software...</div>
+    </div>
+  </div>
+
+  <script>
+    // ── AUTH GUARD ────────────────────────────────────────────
+    (async () => {
+      const res = await fetch('api/auth.php?action=check');
+      const data = await res.json();
+      if (!data.success || data.role !== 'student') {
+        window.location.href = 'index.html';
+      }
+      loadNotifications();
+      setInterval(loadNotifications, 8000);
+    })();
+
+    document.getElementById('logout-btn').onclick = async e => {
+      e.preventDefault();
+      sessionStorage.removeItem('welcomeShown');
+      await fetch('api/auth.php?action=logout');
+      window.location.href = 'index.html';
+    };
+
+    // ── NOTIFICATIONS ─────────────────────────────────────────
+    async function loadNotifications() {
+      const res  = await fetch('api/notifications.php?action=list');
+      const data = await res.json();
+      if (!data.success) return;
+      const list  = document.getElementById('notif-list');
+      const badge = document.getElementById('notif-badge');
+      if (data.unread > 0) { badge.textContent = data.unread > 9 ? '9+' : data.unread; badge.style.display = 'inline-flex'; }
+      else { badge.style.display = 'none'; }
+      if (!data.data.length) { list.innerHTML = '<div class="notif-empty">No notifications yet</div>'; return; }
+      list.innerHTML = data.data.map(n => {
+        let icon = '💻', cls = 'sitin';
+        if (n.type === 'approved') { icon = '✅'; cls = 'approved'; }
+        else if (n.type === 'rejected') { icon = '❌'; cls = 'rejected'; }
+        return `<div class="notif-item ${n.is_read ? '' : 'unread'}"><div class="notif-icon ${cls}">${icon}</div><div class="notif-text"><strong>${n.title}</strong><br/>${n.body}</div></div>`;
+      }).join('');
+    }
+    document.getElementById('notif-toggle-btn').onclick = e => {
+      e.preventDefault();
+      const m = document.getElementById('notif-menu');
+      m.style.display = m.style.display === 'block' ? 'none' : 'block';
+    };
+    document.getElementById('notif-mark-read').onclick = async e => {
+      e.stopPropagation();
+      await fetch('api/notifications.php?action=mark_read', {method:'POST'});
+      loadNotifications();
+    };
+    document.addEventListener('click', e => { if (!document.getElementById('notif-dropdown').contains(e.target)) document.getElementById('notif-menu').style.display = ''; });
+
+    // ── SOFTWARE ──────────────────────────────────────────────
+    async function loadSoftware() {
+      const res = await fetch('api/software.php?action=list');
+      const data = await res.json();
+      const container = document.getElementById('software-container');
+      if (!data.success || !data.data.length) { container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--gray-400);">No software currently registered.</div>'; return; }
+      container.innerHTML = data.data.map(sw => {
+        const icon = getIconForCategory(sw.category);
+        const isAllLabs = sw.labs.length >= 4;
+        return `<div class="software-card"><div class="sw-icon">${icon}</div><div class="sw-details"><div class="sw-name">${sw.name}</div><div class="sw-desc">${sw.description || sw.category}</div><div class="sw-footer"><div class="status-badge">INSTALLED</div><div class="lab-badges">${isAllLabs ? '<span class="lab-badge all">ALL LABS</span>' : sw.labs.map(l => `<span class="lab-badge">${l.replace('Lab ', '')}</span>`).join('')}</div></div></div></div>`;
+      }).join('');
+    }
+    function getIconForCategory(cat) { switch (cat) { case 'Programming IDE': return '💻'; case 'Office / Productivity': return '📄'; case 'Utility / Tool': return '🔧'; case 'Database Tool': return '🗄️'; case 'Design / Graphics': return '🎨'; case 'Web Browser': return '🌐'; default: return '📦'; } }
+
+    loadSoftware();
+  </script>
+</body>
+
+</html>

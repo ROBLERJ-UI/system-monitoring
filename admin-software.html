@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Software Management CCS Sit-in Monitoring</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+    rel="stylesheet" />
+  <link href="assets/theme.css" rel="stylesheet" />
+  <script src="assets/theme.js"></script>
+  <style>
+    :root {
+      --navy: #1a3a6b;
+      --navy-dark: #0f2557;
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --white: #fff;
+      --off-white: #f4f6fb;
+      --gray-100: #eef1f7;
+      --gray-200: #dde2ef;
+      --gray-400: #9aa3bb;
+      --gray-600: #4a5578;
+      --gray-800: #1e2642;
+      --green: #10b981;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--off-white);
+      color: var(--gray-800);
+      min-height: 100vh;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      background: var(--navy-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      height: 50px;
+      border-bottom: 2px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 13.5px;
+      padding: 5px 11px;
+      border-radius: 5px;
+      transition: all 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-links a.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .nav-logout {
+      background: var(--gold) !important;
+      color: var(--navy-dark) !important;
+      font-weight: 700 !important;
+      border-radius: 6px !important;
+    }
+
+    /* LAYOUT */
+    .page {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      margin-bottom: 24px;
+      color: var(--gray-800);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      border: 1px solid var(--gray-200);
+      overflow: hidden;
+      height: fit-content;
+    }
+
+    .card-header {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .card-body {
+      padding: 24px;
+    }
+
+    /* FORM STYLES */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--gray-400);
+      margin-bottom: 8px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+      width: 100%;
+      background: var(--off-white);
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: var(--gray-800);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+      border-color: var(--gold);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    /* DRAG & DROP */
+    .upload-area {
+      border: 2px dashed var(--gray-200);
+      border-radius: 12px;
+      padding: 32px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragging {
+      border-color: var(--gold);
+      background: rgba(201, 162, 39, 0.05);
+    }
+
+    .upload-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+      color: var(--gray-400);
+    }
+
+    .upload-text {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .upload-subtext {
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .selected-file {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--gold);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* LAB CHECKBOXES */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .lab-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--gray-200);
+      cursor: pointer;
+    }
+
+    .lab-item input {
+      accent-color: var(--green);
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-submit:hover {
+      opacity: 0.9;
+    }
+
+    /* SOFTWARE LIST */
+    .software-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .software-item {
+      background: var(--off-white);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.2s;
+    }
+
+    .software-item:hover {
+      transform: translateX(5px);
+      border-color: var(--gold);
+    }
+
+    .software-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .software-info {
+      flex: 1;
+    }
+
+    .software-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    .software-cat {
+      font-size: 11px;
+      color: var(--gray-400);
+      margin-bottom: 4px;
+    }
+
+    .software-desc {
+      font-size: 12px;
+      color: var(--gray-400);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .software-labs-badges {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .lab-badge {
+      font-size: 9px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.1);
+      color: #60a5fa;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      padding: 8px;
+      font-size: 16px;
+      border-radius: 6px;
+    }
+
+    .btn-delete:hover {
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .search-box {
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .search-box input {
+      padding-left: 36px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gray-400);
+    }
+
+    .status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .status-badge.default {
+      background: rgba(245, 158, 11, 0.1);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    @media (max-width: 900px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">CCS Sit-in Monitoring – Admin</div>
+    <div class="nav-links">
+      <a href="admin-dashboard.html">Home</a>
+      <a href="admin-students.html">Students</a>
+      <a href="admin-sitin.html">Sit-In</a>
+      <a href="admin-reservations.html">Reservations</a>
+      <a href="admin-leaderboard.html">Leaderboard</a>
+      <a href="admin-view-records.html">View Sit-In Records</a>
+      <a href="admin-reports.html">Sit-In Reports</a>
+      <a href="admin-feedback.html">Feedback Reports</a>
+      <a href="admin-software.html" class="active">Software</a>
+      <a href="#" class="nav-logout" id="logout-btn">Log out</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <h1 class="page-title">Software Management</h1>
+
+    <div class="dashboard-grid">
+      <!-- UPLOAD FORM -->
+      <div class="card">
+        <div class="card-header">
+          <span>📤 Software App Import / Upload</span>
+        </div>
+        <div class="card-body">
+          <form id="software-form">
+            <div class="form-group">
+              <label>Upload Software / File</label>
+              <div class="upload-area" id="drop-area">
+                <input type="file" id="file-input" name="file" />
+                <div class="upload-icon">☁️</div>
+                <div class="upload-text">Drag & drop files here</div>
+                <div class="upload-subtext">or click to browse .zip, .exe, .msi, .apk, .pdf, .docx supported</div>
+                <div id="selected-file-info" class="selected-file">
+                  <span>📄</span> <span id="file-name-display"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Software / File Name</label>
+              <input type="text" name="name" class="form-input" placeholder="e.g. Visual Studio Code 1.88" required />
+            </div>
+
+            <div class="form-group">
+              <label>Category</label>
+              <select name="category" class="form-select" required>
+                <option value="">Select category</option>
+                <option value="Programming IDE">Programming IDE</option>
+                <option value="Office / Productivity">Office / Productivity</option>
+                <option value="Utility / Tool">Utility / Tool</option>
+                <option value="Database Tool">Database Tool</option>
+                <option value="Design / Graphics">Design / Graphics</option>
+                <option value="Web Browser">Web Browser</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Description</label>
+              <textarea name="description" class="form-textarea"
+                placeholder="Brief description of this software"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>Available in Labs</label>
+              <div class="lab-grid">
+                <label class="lab-item"><input type="checkbox" name="lab" value="Lab 524"> Lab 524</label>
+                <label class="lab-item"><input type="checkbox" name="lab" value="Lab 526"> Lab 526</label>
+                <label class="lab-item"><input type="checkbox" name="lab" value="Lab 528"> Lab 528</label>
+                <label class="lab-item"><input type="checkbox" name="lab" value="Lab 530"> Lab 530</label>
+                <label class="lab-item"><input type="checkbox" name="lab" value="Lab 542"> Lab 542</label>
+                <label class="lab-item"><input type="checkbox" name="lab" value="Lab 544"> Lab 544</label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-submit">
+              <span>💾</span> Upload & Register Software
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- REGISTERED LIST -->
+      <div class="card">
+        <div class="card-header">
+          <span>📋 Registered Software</span>
+        </div>
+        <div class="card-body">
+          <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input type="text" id="software-search" class="form-input" placeholder="Search registered software..." />
+          </div>
+
+          <div class="software-list" id="software-list-container">
+            <div style="text-align:center; padding:40px; color:var(--gray-400);">Loading software...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── AUTH GUARD ─────────────────────────────────────────
+    (async () => {
+      const res = await fetch('api/auth.php?action=check_admin');
+      const d = await res.json();
+      if (!d.success) window.location.href = 'index.html';
+    })();
+
+    // ── FILE UPLOAD HANDLING ───────────────────────────────
+    const dropArea = document.getElementById('drop-area');
+    const fileInput = document.getElementById('file-input');
+    const fileDisplay = document.getElementById('selected-file-info');
+    const fileNameText = document.getElementById('file-name-display');
+
+    dropArea.onclick = () => fileInput.click();
+
+    fileInput.onchange = () => {
+      if (fileInput.files.length) {
+        fileNameText.textContent = fileInput.files[0].name;
+        fileDisplay.style.display = 'flex';
+      }
+    };
+
+    dropArea.ondragover = (e) => { e.preventDefault(); dropArea.classList.add('dragging'); };
+    dropArea.ondragleave = () => dropArea.classList.remove('dragging');
+    dropArea.ondrop = (e) => {
+      e.preventDefault();
+      dropArea.classList.remove('dragging');
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        fileNameText.textContent = fileInput.files[0].name;
+        fileDisplay.style.display = 'flex';
+      }
+    };
+
+    // ── FORM SUBMISSION ────────────────────────────────────
+    document.getElementById('software-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('.btn-submit');
+      btn.disabled = true;
+      btn.textContent = 'Uploading...';
+
+      const formData = new FormData(e.target);
+      const selectedLabs = Array.from(e.target.querySelectorAll('input[name="lab"]:checked')).map(cb => cb.value);
+      formData.append('labs', selectedLabs.join(','));
+
+      try {
+        const res = await fetch('api/software.php?action=add', { method: 'POST', body: formData });
+        const text = await res.text();
+        console.log("Raw response:", text);
+        
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          showGlobalToast('Server returned an invalid response. Check console for details.', 'error');
+          console.error("JSON Parse Error:", e);
+          return;
+        }
+
+        if (data.success) {
+          showGlobalToast('Software registered successfully!', 'success');
+          e.target.reset();
+          fileDisplay.style.display = 'none';
+          fetchSoftwareList();
+        } else {
+          showGlobalToast(data.error || 'Failed to register software', 'error');
+        }
+      } catch (err) {
+        showGlobalToast('An error occurred. Please check console.', 'error');
+        console.error("Fetch Error:", err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Upload & Register Software';
+      }
+    };
+
+    // ── LIST FETCHING ──────────────────────────────────────
+    let allSoftware = [];
+
+    async function fetchSoftwareList() {
+      try {
+        const res = await fetch('api/software.php?action=list');
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          console.error("List Fetch Parse Error:", e, "Raw:", text);
+          return;
+        }
+        if (data.success) {
+          allSoftware = data.data;
+          renderSoftware(allSoftware);
+        }
+      } catch (err) {
+        console.error("List Fetch Error:", err);
+      }
+    }
+
+    function renderSoftware(list) {
+      const container = document.getElementById('software-list-container');
+      if (!list.length) {
+        container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--gray-400);">No software found.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(s => {
+        const icon = getIconForCategory(s.category);
+        return `
+          <div class="software-item">
+            <div class="software-icon">${icon}</div>
+            <div class="software-info">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <span class="software-name">${s.name}</span>
+                <span class="status-badge default">Default</span>
+              </div>
+              <div class="software-cat">${s.category}</div>
+              <div class="software-desc">${s.description || 'No description provided.'}</div>
+              <div class="software-labs-badges">
+                ${s.labs.map(l => `<span class="lab-badge">${l.toUpperCase()}</span>`).join('')}
+              </div>
+            </div>
+            <button class="btn-delete" onclick="deleteSoftware(${s.id})" title="Delete">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getIconForCategory(cat) {
+      switch (cat) {
+        case 'Programming IDE': return '💻';
+        case 'Office / Productivity': return '📄';
+        case 'Utility / Tool': return '🔧';
+        case 'Database Tool': return '🗄️';
+        case 'Design / Graphics': return '🎨';
+        case 'Web Browser': return '🌐';
+        default: return '📦';
+      }
+    }
+
+    async function deleteSoftware(id) {
+      if (!confirm('Are you sure you want to delete this software?')) return;
+      const formData = new FormData();
+      formData.append('id', id);
+      const res = await fetch('api/software.php?action=delete', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.success) fetchSoftwareList();
+      else showGlobalToast(data.error, 'error');
+    }
+
+    // SEARCH FILTER
+    document.getElementById('software-search').oninput = (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = allSoftware.filter(s => s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
+      renderSoftware(filtered);
+    };
+
+    // LOGOUT
+    document.getElementById('logout-btn').onclick = async (e) => {
+      e.preventDefault();
+      await fetch('api/auth.php?action=logout');
+      window.location.href = 'index.html';
+    };
+
+    // INIT
+    fetchSoftwareList();
+  </script>
+</body>
+
+</html>

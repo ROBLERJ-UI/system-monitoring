@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generate Reports – CCS Sit-in Monitoring</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+    rel="stylesheet" />
+  <link href="assets/theme.css" rel="stylesheet" />
+  <script src="assets/theme.js"></script>
+  <style>
+    :root {
+      --navy: #1a3a6b;
+      --navy-dark: #0f2557;
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --white: #fff;
+      --off-white: #f4f6fb;
+      --gray-100: #eef1f7;
+      --gray-200: #dde2ef;
+      --gray-400: #9aa3bb;
+      --gray-600: #4a5578;
+      --gray-800: #1e2642;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--off-white);
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: var(--navy-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      height: 50px;
+      border-bottom: 2px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 13.5px;
+      padding: 5px 11px;
+      border-radius: 5px;
+      transition: all 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-links a.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .nav-logout {
+      background: var(--gold) !important;
+      color: var(--navy-dark) !important;
+      font-weight: 700 !important;
+      border-radius: 6px !important;
+    }
+
+    .nav-logout:hover {
+      background: var(--gold-light) !important;
+    }
+    /* ADMIN NOTIFICATION BELL */
+    .admin-notif-wrap { position:relative; }
+    .admin-notif-btn { background:none; border:none; cursor:pointer; color:rgba(255,255,255,0.85); font-size:20px; padding:4px 8px; position:relative; line-height:1; transition:color 0.2s; }
+    .admin-notif-btn:hover { color:#fff; }
+    .admin-notif-badge { position:absolute; top:-2px; right:-2px; background:#ef4444; color:#fff; font-size:10px; font-weight:700; min-width:17px; height:17px; border-radius:9px; display:none; align-items:center; justify-content:center; padding:0 4px; border:2px solid var(--navy-dark); }
+    .admin-notif-badge.show { display:flex; }
+    .admin-notif-panel { display:none; position:absolute; right:0; top:calc(100% + 10px); width:320px; background:#fff; border-radius:12px; box-shadow:0 12px 40px rgba(15,37,87,0.22); border:1px solid #dde2ef; z-index:500; overflow:hidden; }
+    .admin-notif-panel.open { display:block; }
+    .admin-notif-head { background:#1a3a6b; color:#fff; padding:11px 16px; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:space-between; }
+    .admin-notif-list { max-height:300px; overflow-y:auto; }
+    .admin-notif-item { padding:12px 16px; border-bottom:1px solid #eef1f7; display:flex; gap:10px; align-items:flex-start; }
+    .admin-notif-item:last-child { border-bottom:none; }
+    .admin-notif-body strong { display:block; font-size:13px; color:#0f2557; }
+    .admin-notif-body span { font-size:11px; color:#9aa3bb; }
+    .admin-notif-empty { padding:24px; text-align:center; color:#9aa3bb; font-size:13px; }
+    .admin-notif-footer { padding:10px 16px; border-top:1px solid #eef1f7; text-align:center; }
+    .admin-notif-footer a { color:#1a3a6b; font-size:13px; font-weight:600; text-decoration:none; }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      color: var(--navy-dark);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-input {
+      padding: 8px 12px;
+      border: 1px solid var(--gray-200);
+      border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      outline: none;
+      color: var(--gray-800);
+    }
+
+    .date-input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-blue {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-blue:hover {
+      background: #2563eb;
+    }
+
+    .btn-red {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .btn-red:hover {
+      background: #dc2626;
+    }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--gray-800);
+      border: 1px solid var(--gray-200);
+    }
+
+    .btn-outline:hover {
+      background: var(--gray-100);
+    }
+
+    .export-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .export-btn {
+      padding: 6px 14px;
+      border: 1px solid var(--gray-200);
+      border-radius: 5px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--white);
+      color: var(--gray-800);
+      transition: all 0.15s;
+    }
+
+    .export-btn:hover {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .search-box {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      outline: none;
+      width: 200px;
+      color: var(--gray-800);
+    }
+
+    .search-box:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: 12px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 2px 12px rgba(15, 37, 87, 0.07);
+      overflow: hidden;
+    }
+
+    .table-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 14px 16px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead tr {
+      background: var(--navy);
+    }
+
+    thead th {
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 14px;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    thead th:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    thead th .sort-icon {
+      margin-left: 4px;
+      opacity: 0.5;
+      font-size: 10px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--gray-100);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: var(--off-white);
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--gray-100);
+    }
+
+    tbody tr:nth-child(even):hover {
+      background: #e4e8f3;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--gray-800);
+      white-space: nowrap;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--gray-400);
+      padding: 24px;
+      font-size: 13px;
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .page-info {
+      font-size: 13px;
+      color: var(--gray-600);
+    }
+
+    .page-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .page-btn {
+      min-width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--gray-200);
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--gray-600);
+      background: var(--white);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .page-btn:hover {
+      background: var(--gray-100);
+      border-color: var(--gray-400);
+    }
+
+    .page-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    @media print {
+
+      .navbar,
+      .toolbar,
+      .table-controls,
+      .pagination-bar,
+      .export-btns {
+        display: none !important;
+      }
+
+      .page {
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">College of Computer Studies Admin</div>
+    <div class="nav-links">
+      <a href="admin-dashboard.html">Home</a>
+      <a href="admin-students.html">Students</a>
+      <a href="admin-sitin.html">Sit-In</a>
+      <a href="admin-reservations.html">Reservations</a>
+      <a href="admin-leaderboard.html">Leaderboard</a>
+      <a href="admin-view-records.html">View Sit-In Records</a>
+      <a href="admin-reports.html" class="active">Sit-In Reports</a>
+      <a href="admin-feedback.html">Feedback Reports</a>
+      <a href="admin-software.html">Software</a>
+      <div class="admin-notif-wrap" id="admin-notif-wrap">
+        <button class="admin-notif-btn" id="admin-notif-btn" title="Pending Reservations">&#128276;<span class="admin-notif-badge" id="admin-notif-badge"></span></button>
+        <div class="admin-notif-panel" id="admin-notif-panel">
+          <div class="admin-notif-head"><span>&#9203; Pending Reservations</span><span id="admin-notif-count" style="font-size:11px;opacity:0.75;">0 pending</span></div>
+          <div class="admin-notif-list" id="admin-notif-list"><div class="admin-notif-empty">No pending reservations</div></div>
+          <div class="admin-notif-footer"><a href="admin-reservations.html">View All Reservations &rarr;</a></div>
+        </div>
+      </div>
+      <a href="#" class="nav-logout" id="logout-btn">Log out</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <h1 class="page-title">Generate Reports</h1>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input type="date" class="date-input" id="date-filter" />
+        <button class="btn btn-blue" onclick="currentPage=1;renderTable()">Search</button>
+        <button class="btn btn-red"
+          onclick="document.getElementById('date-filter').value='';currentPage=1;renderTable()">Reset</button>
+      </div>
+      <div class="export-btns">
+        <button class="export-btn" onclick="exportCSV()">CSV</button>
+        <button class="export-btn" onclick="exportExcel()">Excel</button>
+        <button class="export-btn" onclick="exportPDF()">PDF</button>
+        <button class="export-btn" onclick="window.print()">Print</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-controls">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="font-size:13px;color:var(--gray-600);">Filter:</label>
+          <input type="text" class="search-box" id="search-box" placeholder="" oninput="currentPage=1;renderTable()" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="report-table">
+          <thead>
+            <tr>
+              <th onclick="sortBy('studentId')">ID Number <span class="sort-icon">▲</span></th>
+              <th onclick="sortBy('name')">Name <span class="sort-icon">▲▼</span></th>
+              <th onclick="sortBy('purpose')">Purpose <span class="sort-icon">▲▼</span></th>
+              <th onclick="sortBy('lab')">Laboratory <span class="sort-icon">▲▼</span></th>
+              <th onclick="sortBy('timeIn')">Login <span class="sort-icon">▲▼</span></th>
+              <th onclick="sortBy('timeOut')">Logout <span class="sort-icon">▲▼</span></th>
+              <th onclick="sortBy('timeIn')">Date <span class="sort-icon">▲▼</span></th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination-bar">
+        <div class="page-info" id="page-info"></div>
+        <div class="page-btns" id="page-btns"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── AUTH GUARD ─────────────────────────────────────────
+    (async () => {
+      const r = await fetch('api/auth.php?action=check_admin');
+      const d = await r.json();
+      if (!d.success) window.location.href = 'index.html';
+    })();
+
+    let currentPage = 1, sortField = 'time_in', sortDir = -1, allData = [];
+
+    function sortBy(field) {
+      if (sortField === field) sortDir *= -1; else { sortField = field; sortDir = 1; }
+      renderTable();
+    }
+    function formatTimeOnly(iso) { if (!iso) return '—'; return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    function formatDateOnly(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    async function loadData() {
+      const date = document.getElementById('date-filter').value;
+      const q = document.getElementById('search-box').value.trim();
+      const url = `api/sitins.php?action=all&q=${encodeURIComponent(q)}&date=${encodeURIComponent(date)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      allData = data.data || [];
+      currentPage = 1;
+      renderTable();
+    }
+
+    function getFilteredSorted() {
+      let d = [...allData];
+      d.sort((a, b) => {
+        let va = a[sortField] || '', vb = b[sortField] || '';
+        if (typeof va === 'string') va = va.toLowerCase();
+        if (typeof vb === 'string') vb = vb.toLowerCase();
+        if (va < vb) return -1 * sortDir; if (va > vb) return 1 * sortDir; return 0;
+      });
+      return d;
+    }
+
+    function renderTable() {
+      const perPage = 10;
+      const sitins = getFilteredSorted();
+      const total = sitins.length;
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * perPage;
+      const pageData = sitins.slice(start, start + perPage);
+      const tbody = document.getElementById('report-tbody');
+
+      tbody.innerHTML = !pageData.length
+        ? '<tr class="empty-row"><td colspan="7">No data available</td></tr>'
+        : pageData.map(s => `<tr>
+            <td>${s.student_id}</td><td>${s.student_name}</td><td>${s.purpose}</td>
+            <td>${s.lab}</td><td>${formatTimeOnly(s.time_in)}</td>
+            <td>${formatTimeOnly(s.time_out)}</td><td>${formatDateOnly(s.time_in)}</td>
+          </tr>`).join('');
+
+      document.getElementById('page-info').textContent = total === 0 ? 'No entries' : `Showing ${start + 1} to ${Math.min(start + perPage, total)} of ${total} entries`;
+
+      let btns = `<button class="page-btn" onclick="goPage(1)" ${currentPage === 1 ? 'disabled' : ''}>«</button>`;
+      btns += `<button class="page-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹</button>`;
+      let sp = Math.max(1, currentPage - 2), ep = Math.min(totalPages, sp + 4);
+      if (ep - sp < 4) sp = Math.max(1, ep - 4);
+      for (let p = sp; p <= ep; p++) btns += `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
+      btns += `<button class="page-btn" onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>›</button>`;
+      btns += `<button class="page-btn" onclick="goPage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>»</button>`;
+      document.getElementById('page-btns').innerHTML = btns;
+    }
+
+    function goPage(p) { currentPage = p; renderTable(); }
+
+    function exportCSV() {
+      const s = getFilteredSorted();
+      let csv = 'ID Number,Name,Purpose,Laboratory,Login,Logout,Date\n';
+      s.forEach(r => csv += `"${r.student_id}","${r.student_name}","${r.purpose}","${r.lab}","${formatTimeOnly(r.time_in)}","${formatTimeOnly(r.time_out)}","${formatDateOnly(r.time_in)}"\n`);
+      dlFile(csv, 'sit-in-report.csv', 'text/csv');
+    }
+    function exportExcel() {
+      const s = getFilteredSorted();
+      let t = '<table><tr><th>ID Number</th><th>Name</th><th>Purpose</th><th>Laboratory</th><th>Login</th><th>Logout</th><th>Date</th></tr>';
+      s.forEach(r => t += `<tr><td>${r.student_id}</td><td>${r.student_name}</td><td>${r.purpose}</td><td>${r.lab}</td><td>${formatTimeOnly(r.time_in)}</td><td>${formatTimeOnly(r.time_out)}</td><td>${formatDateOnly(r.time_in)}</td></tr>`);
+      t += '</table>'; dlFile(t, 'sit-in-report.xls', 'application/vnd.ms-excel');
+    }
+    function exportPDF() { window.print(); }
+    function dlFile(content, filename, type) {
+      const b = new Blob([content], { type: type + ';charset=utf-8;' });
+      const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = filename; l.click(); URL.revokeObjectURL(l.href);
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', async e => {
+      e.preventDefault(); await fetch('api/auth.php?action=logout'); window.location.href = 'index.html';
+    });
+
+    loadData();
+  
+    (function() {
+      async function loadAdminNotif() {
+        try {
+          var res  = await fetch('api/sitins.php?action=pending_list');
+          var data = await res.json();
+          if (!data.success) return;
+          var pending = data.data || [];
+          var badge = document.getElementById('admin-notif-badge');
+          var list  = document.getElementById('admin-notif-list');
+          var count = document.getElementById('admin-notif-count');
+          if (!badge) return;
+          if (pending.length > 0) { badge.textContent = pending.length > 9 ? '9+' : pending.length; badge.classList.add('show'); }
+          else { badge.classList.remove('show'); }
+          if (count) count.textContent = pending.length + ' pending';
+          if (!pending.length) { list.innerHTML = '<div class=admin-notif-empty>No pending reservations</div>'; return; }
+          list.innerHTML = pending.map(function(r) {
+            var s = Math.floor((Date.now() - new Date(r.time_in)) / 1000);
+            var ago = s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+'h ago':new Date(r.time_in).toLocaleDateString();
+            var sn = (r.student_name||'').replace(/'/g, '');
+            var pc = r.pc_number || '?';
+            return '<div class=admin-notif-item><div class=admin-notif-body><strong>' + r.student_name + ' &mdash; PC ' + pc + '</strong><span>' + r.lab + ' &middot; ' + r.purpose + '</span><span style=display:block;margin-top:2px>' + ago + '</span><a href=admin-reservations.html style=display:inline-block;margin-top:5px;background:#1a3a6b;color:#fff;padding:3px 10px;border-radius:5px;font-size:11px;font-weight:700;text-decoration:none>Manage</a></div></div>';
+          }).join('');
+        } catch(e) {}
+      }
+      document.addEventListener('DOMContentLoaded', function() {
+        loadAdminNotif();
+        setInterval(loadAdminNotif, 5000);
+        var btn = document.getElementById('admin-notif-btn');
+        if (btn) {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.getElementById('admin-notif-panel').classList.toggle('open');
+          });
+          document.addEventListener('click', function(e) {
+            var w = document.getElementById('admin-notif-wrap');
+            if (w && !w.contains(e.target)) document.getElementById('admin-notif-panel').classList.remove('open');
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>

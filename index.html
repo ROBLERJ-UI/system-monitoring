@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCS Sit-in Monitoring System - Login</title>
+  <link href="assets/theme.css" rel="stylesheet" />
+  <script src="assets/theme.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --navy: #1a3a6b; --navy-dark: #0f2557; --gold: #c9a227; --gold-light: #e8c547;
+      --white: #fff; --off-white: #f4f6fb; --gray-100: #eef1f7; --gray-200: #dde2ef;
+      --gray-400: #9aa3bb; --gray-600: #4a5578; --gray-800: #1e2642; --accent: #6366f1;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ── PUBLIC NAVBAR ── */
+    .pub-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      background: rgba(10,10,26,0.85); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(201,162,39,0.3);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; height: 52px;
+    }
+    .pub-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .pub-brand img { height: 32px; filter: drop-shadow(0 0 6px rgba(201,162,39,0.4)); }
+    .pub-brand span { font-size: 13.5px; font-weight: 700; color: #fff; letter-spacing: 0.2px; }
+    .pub-tabs { display: flex; gap: 4px; }
+    .pub-tab {
+      padding: 6px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; border: 1.5px solid transparent;
+      color: rgba(255,255,255,0.65); background: transparent; font-family: 'DM Sans',sans-serif;
+    }
+    .pub-tab:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .pub-tab.active { color: var(--gold-light); border-color: var(--gold); background: rgba(201,162,39,0.15); }
+    .pub-tab.register-tab { background: var(--gold); color: var(--navy-dark); border-color: var(--gold); }
+    .pub-tab.register-tab:hover { background: var(--gold-light); }
+
+    /* ── VIEWS ── */
+    .view { display: none; min-height: 100vh; padding-top: 52px; }
+    .view.active { display: block; }
+
+    /* ── FULL LEADERBOARD VIEW ── */
+    #view-leaderboard {
+      background: #0a0a1a;
+      position: relative; overflow-x: hidden;
+    }
+    #view-leaderboard .mesh-bg2 {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(at 20% 30%, rgba(99,60,180,0.5) 0, transparent 55%),
+        radial-gradient(at 80% 10%, rgba(26,58,107,0.55) 0, transparent 50%),
+        radial-gradient(at 60% 80%, rgba(201,162,39,0.15) 0, transparent 50%);
+      filter: blur(60px);
+    }
+    .lb-page { max-width: 900px; margin: 0 auto; padding: 40px 20px 60px; position: relative; z-index: 1; }
+    .lb-hero { text-align: center; margin-bottom: 10px; }
+    .lb-hero-logo { height: 64px; margin-bottom: 14px; filter: drop-shadow(0 0 20px rgba(201,162,39,0.5)); }
+    .lb-hero-title { font-family: 'Playfair Display',serif; font-size: 38px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .lb-hero-sub { font-size: 14px; color: rgba(255,255,255,0.5); margin-bottom: 20px; }
+    .lb-pills { display: flex; justify-content: center; gap: 8px; margin-bottom: 30px; }
+    .lb-pill2 {
+      padding: 6px 20px; border-radius: 20px; font-size: 12.5px; font-weight: 600;
+      border: 1.5px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.6);
+      background: transparent; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans',sans-serif;
+    }
+    .lb-pill2.active { background: rgba(201,162,39,0.25); border-color: var(--gold); color: var(--gold-light); }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--off-white);
+      min-height: 100vh;
+    }
+
+    .split-container {
+      display: flex;
+      height: calc(100vh - 52px);
+      width: 100%;
+    }
+
+    /* LEFT SIDE: Leaderboard Panel */
+    .brand-side {
+      flex: 1.3;
+      background: #0a0a1a;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      color: #fff;
+      overflow: hidden;
+    }
+    .mesh-bg {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background:
+        radial-gradient(at 20% 20%, rgba(99,60,180,0.45) 0px, transparent 55%),
+        radial-gradient(at 80% 10%, rgba(26,58,107,0.5) 0px, transparent 50%),
+        radial-gradient(at 60% 80%, rgba(201,162,39,0.18) 0px, transparent 50%),
+        radial-gradient(at 0% 90%, rgba(80,40,160,0.35) 0px, transparent 50%);
+      filter: blur(60px); z-index: 1;
+    }
+    .brand-content {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column;
+      height: calc(100vh - 52px); overflow-y: auto;
+      padding: 24px 28px 20px;
+      scrollbar-width: none;
+    }
+    .brand-content::-webkit-scrollbar { display: none; }
+
+    /* Leaderboard title */
+    .lb-login-title {
+      text-align: center; font-family: 'Playfair Display', serif;
+      font-size: 28px; font-weight: 700; color: #fff;
+      margin-bottom: 6px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .lb-login-sub {
+      text-align: center; font-size: 12.5px; color: rgba(255,255,255,0.5);
+      margin-bottom: 20px; letter-spacing: 0.4px;
+    }
+
+    /* Filter pills */
+    .lb-filter-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 24px; }
+    .lb-pill {
+      padding: 5px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      border: 1.5px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.65);
+      background: transparent; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans',sans-serif;
+    }
+    .lb-pill.active, .lb-pill:hover {
+      background: rgba(201,162,39,0.25); border-color: var(--gold); color: var(--gold-light);
+    }
+
+    /* Podium */
+    .login-podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin-bottom: 20px; padding-top: 44px; }
+    .lp-item { display: flex; flex-direction: column; align-items: center; }
+    .lp-avatar {
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #fff; position: relative; margin-bottom: 10px;
+      background: linear-gradient(135deg, #4c3494, #6d28d9);
+    }
+    .lp-1 .lp-avatar { width: 76px; height: 76px; font-size: 26px; border: 3px solid #fde047; box-shadow: 0 0 28px rgba(253,224,71,0.5); }
+    .lp-2 .lp-avatar { width: 58px; height: 58px; font-size: 20px; border: 3px solid #cbd5e1; background: linear-gradient(135deg, #334155, #64748b); }
+    .lp-3 .lp-avatar { width: 54px; height: 54px; font-size: 18px; border: 3px solid #fb923c; background: linear-gradient(135deg, #92400e, #d97706); }
+    .lp-crown { position: absolute; top: -30px; font-size: 28px; animation: floatC 3s ease-in-out infinite; }
+    @keyframes floatC { 0%,100%{transform:translateY(0) rotate(-5deg)} 50%{transform:translateY(-6px) rotate(5deg)} }
+    .lp-block {
+      border-radius: 10px 10px 0 0; padding: 14px 8px 10px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; position: relative; overflow: hidden;
+    }
+    .lp-block::after {
+      content:''; position:absolute; top:0; left:-100%; width:40%; height:100%;
+      background: linear-gradient(to right, transparent, rgba(255,255,255,0.25), transparent);
+      animation: shine 4s infinite;
+    }
+    @keyframes shine { 0%{left:-100%} 20%{left:200%} 100%{left:200%} }
+    .lp-1 .lp-block { width: 120px; height: 130px; background: linear-gradient(160deg, #fef08a, #facc15, #ca8a04); }
+    .lp-2 .lp-block { width: 100px; height: 100px; background: linear-gradient(160deg, #f1f5f9, #cbd5e1, #64748b); }
+    .lp-3 .lp-block { width: 96px; height: 82px; background: linear-gradient(160deg, #fcd34d, #f59e0b, #b45309); }
+    .lp-rank { font-size: 26px; font-weight: 800; color: rgba(0,0,0,0.45); line-height: 1; margin-bottom: 4px; }
+    .lp-name { font-size: 11.5px; font-weight: 700; color: rgba(0,0,0,0.7); line-height: 1.2; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+    .lp-course { font-size: 10px; color: rgba(0,0,0,0.5); font-weight: 600; margin-bottom: 3px; }
+    .lp-hrs { font-size: 13px; font-weight: 800; color: rgba(0,0,0,0.65); }
+    .lp-hrs span { font-size: 10px; font-weight: 500; }
+
+    /* Rankings list */
+    .lb-list-section { margin-top: 4px; }
+    .lb-section-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.35); letter-spacing: 1px; text-transform: uppercase; text-align: center; margin-bottom: 10px; }
+    .lb-login-row {
+      display: grid; grid-template-columns: 36px 36px 1fr auto;
+      align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 4px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+      transition: background 0.15s;
+    }
+    .lb-login-row:hover { background: rgba(255,255,255,0.1); }
+    .lb-row-rank { font-size: 15px; font-weight: 800; color: rgba(255,255,255,0.4); }
+    .lb-row-avatar {
+      width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#4c3494,#6d28d9);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .lb-row-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .lb-row-info .lb-row-name { font-size: 13px; font-weight: 700; color: #fff; }
+    .lb-row-info .lb-row-course { font-size: 10.5px; color: rgba(255,255,255,0.45); font-weight: 600; }
+    .lb-row-hrs { font-size: 13px; font-weight: 800; color: var(--gold-light); white-space: nowrap; }
+    .lb-empty { text-align: center; padding: 30px 20px; color: rgba(255,255,255,0.35); font-size: 13px; }
+
+    /* RIGHT SIDE: Ultra Glassmorphism */
+    .form-side {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      background: var(--off-white);
+      position: relative;
+      z-index: 5;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-radius: 32px;
+      padding: 56px;
+      box-shadow: 
+        0 4px 6px -1px rgba(0, 0, 0, 0.05),
+        0 20px 60px -10px rgba(15, 37, 87, 0.15),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+      animation: cardEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes cardEntrance {
+      from { opacity: 0; transform: scale(0.9) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .form-header { margin-bottom: 40px; }
+    .form-header h2 { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--navy-dark); margin-bottom: 10px; }
+    .form-header p { font-size: 15px; color: var(--gray-600); }
+
+    .form-group { margin-bottom: 24px; }
+    .form-label { display: block; font-size: 11px; font-weight: 800; color: var(--navy); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.6; }
+    
+    .form-input {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 16px;
+      border: 2px solid transparent;
+      background: rgba(15, 37, 87, 0.04);
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--gray-800);
+      transition: all 0.3s;
+      outline: none;
+    }
+
+    .form-input:focus {
+      background: #fff;
+      border-color: var(--navy);
+      box-shadow: 0 10px 25px rgba(15, 37, 87, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .pw-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrapper .form-input {
+      padding-right: 40px;
+    }
+    .pw-toggle {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--gray-600);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+      outline: none;
+    }
+    .pw-toggle:hover {
+      color: var(--navy);
+    }
+
+    .login-options { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; font-size: 13.5px; }
+    .remember-me { display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--gray-600); }
+    .remember-me input { width: 18px; height: 18px; accent-color: var(--navy); cursor: pointer; }
+    .forgot-link { color: var(--navy); text-decoration: none; font-weight: 700; transition: color 0.2s; }
+    .forgot-link:hover { color: var(--accent); }
+
+    .btn-login {
+      width: 100%;
+      padding: 18px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 15px 35px rgba(15, 37, 87, 0.25);
+    }
+
+    .btn-login:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 20px 40px rgba(15, 37, 87, 0.35);
+    }
+
+    .register-footer { text-align: center; margin-top: 40px; font-size: 14px; color: var(--gray-600); }
+    .register-footer a { color: var(--navy); text-decoration: none; font-weight: 800; position: relative; }
+    .register-footer a::after {
+      content: ""; position: absolute; bottom: -2px; left: 0; width: 0; height: 2px;
+      background: var(--navy); transition: width 0.3s;
+    }
+    .register-footer a:hover::after { width: 100%; }
+
+    .theme-toggle-wrap { position: absolute; top: 32px; right: 32px; z-index: 100; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+    .alert.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert.success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1024px) {
+      .brand-side { display: none; }
+      .login-card { padding: 40px; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- PUBLIC NAVBAR -->
+  <nav class="pub-nav">
+    <a class="pub-brand" href="#">
+      <img src="assets/ccs.png" alt="CCS">
+      <span>College of Computer Studies — Sit-in Monitoring</span>
+    </a>
+    <div class="pub-tabs">
+      <button class="pub-tab" id="tab-lb" onclick="showView('leaderboard')">🏆 Leaderboard</button>
+      <button class="pub-tab active" id="tab-login" onclick="showView('login')">Login</button>
+      <a href="register.html" class="pub-tab register-tab">Register</a>
+    </div>
+  </nav>
+
+  <!-- ── LEADERBOARD VIEW ── -->
+  <div class="view" id="view-leaderboard">
+    <div class="mesh-bg2"></div>
+    <div class="lb-page">
+      <div class="lb-hero">
+        <img src="assets/ccs.png" alt="CCS Logo" class="lb-hero-logo">
+        <div class="lb-hero-title">🏆 Leaderboard</div>
+        <div class="lb-hero-sub">Celebrating students with the most lab hours</div>
+        <div class="lb-pills">
+          <button class="lb-pill2 active" onclick="setLb2Filter(this,'overall')">Overall</button>
+          <button class="lb-pill2" onclick="setLb2Filter(this,'week')">This Week</button>
+          <button class="lb-pill2" onclick="setLb2Filter(this,'today')">Today</button>
+        </div>
+      </div>
+      <div class="login-podium" id="lb2-podium"></div>
+      <div style="margin-top:8px;">
+        <div class="lb-section-label" id="lb2-label" style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.35);letter-spacing:1px;text-transform:uppercase;text-align:center;margin-bottom:10px;"></div>
+        <div id="lb2-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LOGIN VIEW ── -->
+  <div class="view active" id="view-login">
+  <div class="split-container">
+    <!-- LEFT SIDE: Leaderboard -->
+    <div class="brand-side">
+      <div class="mesh-bg"></div>
+      <div class="brand-content">
+        <div style="text-align:center;margin-bottom:18px;">
+          <img src="assets/ccs.png" alt="CCS" style="height:54px;filter:drop-shadow(0 0 16px rgba(201,162,39,0.5));margin-bottom:8px;">
+          <div class="lb-login-title">🏆 Leaderboard</div>
+          <div class="lb-login-sub">Top sit-in students this period</div>
+        </div>
+        <div class="lb-filter-row">
+          <button class="lb-pill active" data-f="overall" onclick="setLbFilter(this,'overall')">Overall</button>
+          <button class="lb-pill" data-f="week" onclick="setLbFilter(this,'week')">This Week</button>
+          <button class="lb-pill" data-f="today" onclick="setLbFilter(this,'today')">Today</button>
+        </div>
+        <div class="login-podium" id="login-podium"></div>
+        <div class="lb-list-section">
+          <div class="lb-section-label" id="lb-others-label"></div>
+          <div id="login-lb-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="form-side">
+      <div class="theme-toggle-wrap" id="theme-toggle-container"></div>
+
+      <div class="login-card">
+        <div class="form-header">
+          <h2>Welcome Back</h2>
+          <p>Please enter your details to sign in.</p>
+        </div>
+
+        <div id="login-alert" class="alert hidden"></div>
+
+        <div class="form-group">
+          <label class="form-label">ID Number</label>
+          <input type="text" id="login-id" class="form-input" placeholder="e.g. 21-1234-567" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="pw-wrapper">
+            <input type="password" id="login-password" class="form-input" placeholder="••••••••" />
+            <button type="button" class="pw-toggle" onclick="togglePw('login-password', this)" tabindex="-1">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-options">
+          <label class="remember-me">
+            <input type="checkbox" id="remember-me" />
+            <span>Remember me</span>
+          </label>
+          <a href="#" class="forgot-link" onclick="document.getElementById('forgot-modal').classList.remove('hidden')">Forgot password?</a>
+        </div>
+
+        <button class="btn-login" id="login-btn">Sign In</button>
+
+        <div class="register-footer">
+          Don't have an account? <a href="register.html">Register Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- end view-login -->
+
+  <!-- FORGOT PASSWORD MODAL -->
+  <div id="forgot-modal" class="modal-overlay hidden" style="z-index: 1000; position: fixed; inset: 0; background: rgba(15, 37, 87, 0.4); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center;">
+    <div class="login-card" style="max-width: 400px; padding: 40px; animation: slideUp 0.4s ease;">
+      <div class="form-header" style="margin-bottom: 24px;">
+        <h2 style="font-size: 24px;">Reset Password</h2>
+        <p>Verification required to set a new password.</p>
+      </div>
+
+      <div id="forgot-alert" class="alert hidden"></div>
+
+      <div class="form-group">
+        <label class="form-label">ID Number</label>
+        <input type="text" id="forgot-id" class="form-input" placeholder="Enter ID Number" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="forgot-email" class="form-input" placeholder="registered@email.com" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <div class="pw-wrapper">
+          <input type="password" id="forgot-new-pw" class="form-input" placeholder="••••••••" />
+          <button type="button" class="pw-toggle" onclick="togglePw('forgot-new-pw', this)" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Confirm Password</label>
+        <div class="pw-wrapper">
+          <input type="password" id="forgot-confirm-pw" class="form-input" placeholder="••••••••" />
+          <button type="button" class="pw-toggle" onclick="togglePw('forgot-confirm-pw', this)" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <button class="btn-login" id="forgot-btn">Reset Password</button>
+        <button class="btn-login" id="forgot-close" style="background: var(--gray-200); color: var(--gray-800); box-shadow: none;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── VIEW SWITCHER ──────────────────────────────────────
+    function showView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.pub-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      const tabEl = document.getElementById('tab-' + name);
+      if (tabEl) tabEl.classList.add('active');
+      if (name === 'leaderboard') loadLb2();
+    }
+
+    // ── FULL LB VIEW ───────────────────────────────────────
+    let lb2Filter = 'overall';
+    function setLb2Filter(btn, f) {
+      document.querySelectorAll('.lb-pill2').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); lb2Filter = f; loadLb2();
+    }
+    async function loadLb2() {
+      const res = await fetch(`api/sitins.php?action=leaderboard&filter=${lb2Filter}`);
+      const data = await res.json();
+      const podium = document.getElementById('lb2-podium');
+      const list   = document.getElementById('lb2-list');
+      const label  = document.getElementById('lb2-label');
+      if (!data.success || !data.data.length) {
+        podium.innerHTML = ''; label.textContent = '';
+        list.innerHTML = '<div class="lb-empty">No data yet.</div>'; return;
+      }
+      const all = data.data, top3 = all.slice(0,3), rest = all.slice(3);
+      const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+      podium.innerHTML = order.map(u => {
+        const rank = all.indexOf(u)+1;
+        const ini  = u.name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+        const av   = u.avatar ? `<img src="${u.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : ini;
+        return `<div class="lp-item lp-${rank}"><div class="lp-avatar">${rank===1?'<div class="lp-crown">👑</div>':''}${av}</div><div class="lp-block"><div class="lp-rank">${rank}</div><div class="lp-name">${u.name}</div><div class="lp-course">${u.course||''}</div><div class="lp-hrs">⭐ ${u.total_hours}<span>h</span></div></div></div>`;
+      }).join('');
+      if (rest.length) {
+        label.textContent = `RANKINGS 4 – ${all.length}`;
+        list.innerHTML = rest.map((u,i)=>{
+          const ini = u.name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+          const av  = u.avatar ? `<img src="${u.avatar}">` : ini;
+          return `<div class="lb-login-row"><div class="lb-row-rank">#${i+4}</div><div class="lb-row-avatar">${av}</div><div class="lb-row-info"><div class="lb-row-name">${u.name}</div><div class="lb-row-course">${u.course||''}</div></div><div class="lb-row-hrs">${u.total_hours}h</div></div>`;
+        }).join('');
+      } else { label.textContent=''; list.innerHTML=''; }
+    }
+
+    function togglePw(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+      } else {
+        input.type = 'password';
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      }
+    }
+  </script>
+
+  <script>
+    let lbFilter = 'overall';
+
+    function setLbFilter(btn, filter) {
+      document.querySelectorAll('.lb-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      lbFilter = filter;
+      loadLoginLeaderboard();
+    }
+
+    async function loadLoginLeaderboard() {
+      try {
+        const res  = await fetch(`api/sitins.php?action=leaderboard&filter=${lbFilter}`);
+        const data = await res.json();
+        const podium  = document.getElementById('login-podium');
+        const list    = document.getElementById('login-lb-list');
+        const label   = document.getElementById('lb-others-label');
+
+        if (!data.success || !data.data.length) {
+          podium.innerHTML = '';
+          label.textContent = '';
+          list.innerHTML = '<div class="lb-empty">No data yet for this period.</div>';
+          return;
+        }
+
+        const all   = data.data;
+        const top3  = all.slice(0, 3);
+        const rest  = all.slice(3);
+
+        // Podium — order: 2nd (left), 1st (center), 3rd (right)
+        const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+        podium.innerHTML = order.map(u => {
+          const rank     = all.indexOf(u) + 1;
+          const initials = u.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+          const avatar   = u.avatar
+            ? `<img src="${u.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+            : initials;
+          const crown    = rank === 1 ? `<div class="lp-crown">👑</div>` : '';
+          return `
+            <div class="lp-item lp-${rank}">
+              <div class="lp-avatar">
+                ${crown}${avatar}
+              </div>
+              <div class="lp-block">
+                <div class="lp-rank">${rank}</div>
+                <div class="lp-name">${u.name}</div>
+                <div class="lp-course">${u.course || ''}</div>
+                <div class="lp-hrs">⭐ ${u.total_hours}<span>h</span></div>
+              </div>
+            </div>`;
+        }).join('');
+
+        // Rankings 4-10
+        if (rest.length) {
+          label.textContent = `RANKINGS 4 – ${Math.min(all.length, 10)}`;
+          list.innerHTML = rest.map((u, idx) => {
+            const rank     = idx + 4;
+            const initials = u.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+            const avatar   = u.avatar
+              ? `<img src="${u.avatar}">`
+              : initials;
+            return `
+              <div class="lb-login-row">
+                <div class="lb-row-rank">#${rank}</div>
+                <div class="lb-row-avatar">${avatar}</div>
+                <div class="lb-row-info">
+                  <div class="lb-row-name">${u.name}</div>
+                  <div class="lb-row-course">${u.course || ''}</div>
+                </div>
+                <div class="lb-row-hrs">${u.total_hours}h</div>
+              </div>`;
+          }).join('');
+        } else {
+          label.textContent = '';
+          list.innerHTML = '';
+        }
+      } catch(e) {
+        document.getElementById('login-lb-list').innerHTML = '<div class="lb-empty">Unable to load leaderboard.</div>';
+      }
+    }
+
+    // Load on page ready and refresh every 30s
+    loadLoginLeaderboard();
+    setInterval(loadLoginLeaderboard, 30000);
+  </script>
+
+  <script src="login.js?v=2"></script>
+</body>
+</html>

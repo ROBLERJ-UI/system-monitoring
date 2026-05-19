@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Students – CCS Sit-in Monitoring</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+    rel="stylesheet" />
+  <link href="assets/theme.css" rel="stylesheet" />
+  <script src="assets/theme.js"></script>
+  <style>
+    :root {
+      --navy: #1a3a6b;
+      --navy-dark: #0f2557;
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --white: #fff;
+      --off-white: #f4f6fb;
+      --gray-100: #eef1f7;
+      --gray-200: #dde2ef;
+      --gray-400: #9aa3bb;
+      --gray-600: #4a5578;
+      --gray-800: #1e2642;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--off-white);
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: var(--navy-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      height: 50px;
+      border-bottom: 2px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 13.5px;
+      padding: 5px 11px;
+      border-radius: 5px;
+      transition: all 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-links a.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .nav-logout {
+      background: var(--gold) !important;
+      color: var(--navy-dark) !important;
+      font-weight: 700 !important;
+      border-radius: 6px !important;
+    }
+
+    .nav-logout:hover {
+      background: var(--gold-light) !important;
+    }
+    /* ADMIN NOTIFICATION BELL */
+    .admin-notif-wrap { position:relative; }
+    .admin-notif-btn { background:none; border:none; cursor:pointer; color:rgba(255,255,255,0.85); font-size:20px; padding:4px 8px; position:relative; line-height:1; transition:color 0.2s; }
+    .admin-notif-btn:hover { color:#fff; }
+    .admin-notif-badge { position:absolute; top:-2px; right:-2px; background:#ef4444; color:#fff; font-size:10px; font-weight:700; min-width:17px; height:17px; border-radius:9px; display:none; align-items:center; justify-content:center; padding:0 4px; border:2px solid var(--navy-dark); }
+    .admin-notif-badge.show { display:flex; }
+    .admin-notif-panel { display:none; position:absolute; right:0; top:calc(100% + 10px); width:320px; background:#fff; border-radius:12px; box-shadow:0 12px 40px rgba(15,37,87,0.22); border:1px solid #dde2ef; z-index:500; overflow:hidden; }
+    .admin-notif-panel.open { display:block; }
+    .admin-notif-head { background:#1a3a6b; color:#fff; padding:11px 16px; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:space-between; }
+    .admin-notif-list { max-height:300px; overflow-y:auto; }
+    .admin-notif-item { padding:12px 16px; border-bottom:1px solid #eef1f7; display:flex; gap:10px; align-items:flex-start; }
+    .admin-notif-item:last-child { border-bottom:none; }
+    .admin-notif-body strong { display:block; font-size:13px; color:#0f2557; }
+    .admin-notif-body span { font-size:11px; color:#9aa3bb; }
+    .admin-notif-empty { padding:24px; text-align:center; color:#9aa3bb; font-size:13px; }
+    .admin-notif-footer { padding:10px 16px; border-top:1px solid #eef1f7; text-align:center; }
+    .admin-notif-footer a { color:#1a3a6b; font-size:13px; font-weight:600; text-decoration:none; }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      color: var(--navy-dark);
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      padding: 8px 14px;
+      border: 1px solid var(--gray-200);
+      border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      outline: none;
+      width: 220px;
+      color: var(--gray-800);
+    }
+
+    .search-box:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn {
+      border: none;
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .btn-navy:hover {
+      background: var(--navy-dark);
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--navy-dark);
+    }
+
+    .btn-gold:hover {
+      background: var(--gold-light);
+    }
+
+    .btn-red {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .btn-red:hover {
+      background: #dc2626;
+    }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: 12px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 2px 12px rgba(15, 37, 87, 0.07);
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead tr {
+      background: var(--navy);
+    }
+
+    thead th {
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 14px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--gray-100);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: var(--off-white);
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--gray-800);
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-blue {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .td-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--gray-400);
+      padding: 24px;
+      font-size: 13px;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 37, 87, 0.45);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 480px;
+      max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(15, 37, 87, 0.2);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--gray-100);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-600);
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 9px 12px;
+      border: 1px solid var(--gray-200);
+      border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      outline: none;
+      color: var(--gray-800);
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .two-col-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .alert-box {
+      padding: 9px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .alert-box.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      display: block;
+    }
+
+    .alert-box.success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+      display: block;
+    }
+
+    .btn-cancel {
+      background: var(--gray-100);
+      color: var(--gray-800);
+    }
+
+    .btn-cancel:hover {
+      background: var(--gray-200);
+    }
+
+    .btn-green {
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .btn-green:hover {
+      background: #15803d;
+    }
+
+    /* CSV IMPORT MODAL */
+    .drop-zone {
+      border: 2px dashed var(--gray-200);
+      border-radius: 10px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: var(--gray-100);
+      color: var(--gray-600);
+      font-size: 14px;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--navy);
+      background: #e8edf7;
+    }
+
+    .drop-zone .dz-icon { font-size: 32px; display: block; margin-bottom: 8px; }
+    .drop-zone .dz-hint { font-size: 11px; color: var(--gray-400); margin-top: 6px; }
+
+    .import-preview {
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 4px;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      display: none;
+    }
+
+    .import-preview table { font-size: 11px; }
+    .import-preview thead th { font-size: 10px; padding: 6px 10px; }
+    .import-preview tbody td { padding: 5px 10px; font-size: 11px; }
+
+    .import-progress { display: none; margin-top: 8px; }
+    .import-progress-bar-wrap { height: 8px; background: var(--gray-200); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .import-progress-bar { height: 100%; background: #16a34a; width: 0%; border-radius: 4px; transition: width 0.2s; }
+    .import-progress-label { font-size: 12px; color: var(--gray-600); }
+
+    .csv-template-link {
+      font-size: 12px; color: var(--navy); font-weight: 600;
+      cursor: pointer; text-decoration: underline;
+      background: none; border: none; padding: 0;
+      font-family: 'DM Sans', sans-serif;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="nav-brand">CCS Sit-in Monitoring – Admin</div>
+    <div class="nav-links">
+      <a href="admin-dashboard.html">Home</a>
+      <a href="admin-students.html" class="active">Students</a>
+      <a href="admin-sitin.html">Sit-In</a>
+      <a href="admin-reservations.html">Reservations</a>
+      <a href="admin-leaderboard.html">Leaderboard</a>
+      <a href="admin-view-records.html">View Sit-In Records</a>
+      <a href="admin-reports.html">Sit-In Reports</a>
+      <a href="admin-feedback.html">Feedback Reports</a>
+      <a href="admin-software.html">Software</a>
+      <div class="admin-notif-wrap" id="admin-notif-wrap">
+        <button class="admin-notif-btn" id="admin-notif-btn" title="Pending Reservations">&#128276;<span class="admin-notif-badge" id="admin-notif-badge"></span></button>
+        <div class="admin-notif-panel" id="admin-notif-panel">
+          <div class="admin-notif-head"><span>&#9203; Pending Reservations</span><span id="admin-notif-count" style="font-size:11px;opacity:0.75;">0 pending</span></div>
+          <div class="admin-notif-list" id="admin-notif-list"><div class="admin-notif-empty">No pending reservations</div></div>
+          <div class="admin-notif-footer"><a href="admin-reservations.html">View All Reservations &rarr;</a></div>
+        </div>
+      </div>
+      <a href="#" class="nav-logout" id="logout-btn">Log out</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="page-header">
+      <h1 class="page-title">Student List</h1>
+      <div class="actions-row">
+        <input type="text" class="search-box" id="search-box" placeholder="Search ID or Name…"
+          oninput="renderTable()" />
+        <button class="btn btn-navy" onclick="openAdd()">+ Add Student</button>
+        <button class="btn btn-green" id="import-csv-open-btn" onclick="openImportModal()">⬆ Import CSV</button>
+        <button class="btn btn-gold" onclick="resetAllSessions()">↺ Reset All Sessions</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ID Number</th>
+              <th>Name</th>
+              <th>Course</th>
+              <th>Year</th>
+              <th>Email</th>
+              <th>Sessions Left</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV IMPORT MODAL -->
+  <div class="modal-overlay" id="import-modal">
+    <div class="modal" style="width:600px;">
+      <div class="modal-header">
+        <span>⬆ Import Students via CSV</span>
+        <button class="modal-close" onclick="closeImportModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="import-alert" class="alert-box"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:13px;font-weight:600;color:var(--gray-600);">Select or drag a .csv file</span>
+          <button class="csv-template-link" onclick="downloadTemplate()">⬇ Download Template</button>
+        </div>
+
+        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('csv-file-input').click()">
+          <span class="dz-icon">📄</span>
+          <strong>Click to browse</strong> or drag &amp; drop your CSV file here
+          <div class="dz-hint">Required columns: id, firstname, lastname, email, password &nbsp;|&nbsp; Optional: middlename, course, year_level, address, sessions_left</div>
+        </div>
+        <input type="file" id="csv-file-input" accept=".csv" style="display:none;" onchange="handleFileSelect(this.files[0])" />
+
+        <div class="import-preview" id="import-preview">
+          <table>
+            <thead><tr id="import-preview-head"></tr></thead>
+            <tbody id="import-preview-body"></tbody>
+          </table>
+        </div>
+
+        <div class="import-progress" id="import-progress">
+          <div class="import-progress-label" id="import-progress-label">Importing… 0 / 0</div>
+          <div class="import-progress-bar-wrap">
+            <div class="import-progress-bar" id="import-progress-bar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel" onclick="closeImportModal()">Cancel</button>
+        <button class="btn btn-green" id="import-submit-btn" onclick="submitImport()" disabled>Import Students</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD/EDIT MODAL -->
+  <div class="modal-overlay" id="student-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="modal-title">Add Student</span>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-alert" class="alert-box"></div>
+        <div class="two-col-form">
+          <div class="form-group">
+            <label>ID Number *</label>
+            <input type="text" id="m-id" />
+          </div>
+          <div class="form-group">
+            <label>Sessions Left</label>
+            <input type="number" id="m-sessions" value="30" min="0" />
+          </div>
+          <div class="form-group">
+            <label>First Name *</label>
+            <input type="text" id="m-firstname" />
+          </div>
+          <div class="form-group">
+            <label>Last Name *</label>
+            <input type="text" id="m-lastname" />
+          </div>
+          <div class="form-group">
+            <label>Middle Name</label>
+            <input type="text" id="m-middle" />
+          </div>
+          <div class="form-group">
+            <label>Course</label>
+            <select id="m-course">
+              <option>BSIT</option>
+              <option>BSCS</option>
+              <option>BSIS</option>
+              <option>ACT</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Year Level</label>
+            <input type="number" id="m-level" value="1" min="1" max="5" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input type="email" id="m-email" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <input type="text" id="m-address" />
+        </div>
+        <div class="form-group" id="pw-group">
+          <label>Password *</label>
+          <input type="password" id="m-password" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-navy" onclick="saveStudent()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── AUTH GUARD ──────────────────────────────────────────
+    (async () => {
+      const r = await fetch('api/auth.php?action=check_admin');
+      const d = await r.json();
+      if (!d.success) window.location.href = 'index.html';
+    })();
+
+    let editId = null;
+
+    // ── RENDER TABLE ────────────────────────────────────────
+    async function renderTable() {
+      const q = document.getElementById('search-box').value.trim();
+      const res = await fetch(`api/students.php?action=list&q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const tbody = document.getElementById('students-tbody');
+      const users = data.data || [];
+      if (!users.length) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No students found.</td></tr>'; return;
+      }
+      tbody.innerHTML = users.map((u, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${u.id}</td>
+        <td>${u.firstname} ${u.lastname}</td>
+        <td><span class="badge badge-blue">${u.course}</span></td>
+        <td>${u.year_level}</td>
+        <td>${u.email}</td>
+        <td><strong>${u.sessions_left}</strong></td>
+        <td><div class="td-actions">
+          <button class="btn btn-gold btn-sm" onclick="openEdit('${u.id}')">Edit</button>
+          <button class="btn btn-red btn-sm" onclick="deleteStudent('${u.id}')">Delete</button>
+        </div></td>
+      </tr>`).join('');
+    }
+
+    // ── OPEN ADD ────────────────────────────────────────────
+    function openAdd() {
+      editId = null;
+      document.getElementById('modal-title').textContent = 'Add Student';
+      document.getElementById('pw-group').style.display = 'flex';
+      ['m-id', 'm-firstname', 'm-lastname', 'm-middle', 'm-email', 'm-address', 'm-password'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('m-sessions').value = 30;
+      document.getElementById('m-level').value = 1;
+      document.getElementById('m-id').readOnly = false;
+      document.getElementById('modal-alert').className = 'alert-box';
+      document.getElementById('student-modal').classList.add('open');
+    }
+
+    // ── OPEN EDIT ────────────────────────────────────────────
+    async function openEdit(id) {
+      const res = await fetch(`api/students.php?action=get&id=${encodeURIComponent(id)}`);
+      const data = await res.json();
+      const u = data.data;
+      if (!u) return;
+      editId = id;
+      document.getElementById('modal-title').textContent = 'Edit Student';
+      document.getElementById('pw-group').style.display = 'none';
+      document.getElementById('m-id').value = u.id;
+      document.getElementById('m-id').readOnly = true;
+      document.getElementById('m-firstname').value = u.firstname;
+      document.getElementById('m-lastname').value = u.lastname;
+      document.getElementById('m-middle').value = u.middlename || '';
+      document.getElementById('m-course').value = u.course;
+      document.getElementById('m-level').value = u.year_level;
+      document.getElementById('m-email').value = u.email;
+      document.getElementById('m-address').value = u.address || '';
+      document.getElementById('m-sessions').value = u.sessions_left;
+      document.getElementById('modal-alert').className = 'alert-box';
+      document.getElementById('student-modal').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('student-modal').classList.remove('open'); }
+
+    // ── SAVE STUDENT ─────────────────────────────────────────
+    async function saveStudent() {
+      const id = document.getElementById('m-id').value.trim();
+      const fn = document.getElementById('m-firstname').value.trim();
+      const ln = document.getElementById('m-lastname').value.trim();
+      const email = document.getElementById('m-email').value.trim();
+      const alertEl = document.getElementById('modal-alert');
+
+      if (!id || !fn || !ln || !email) {
+        alertEl.textContent = 'Please fill in all required fields.';
+        alertEl.className = 'alert-box error'; return;
+      }
+
+      const form = new FormData();
+      form.append('id', id);
+      form.append('firstname', fn);
+      form.append('lastname', ln);
+      form.append('middlename', document.getElementById('m-middle').value.trim());
+      form.append('course', document.getElementById('m-course').value);
+      form.append('level', document.getElementById('m-level').value);
+      form.append('email', email);
+      form.append('address', document.getElementById('m-address').value.trim());
+      form.append('sessions', document.getElementById('m-sessions').value);
+
+      let url = 'api/students.php?action=edit';
+      if (!editId) {
+        const pw = document.getElementById('m-password').value;
+        if (!pw || pw.length < 6) { alertEl.textContent = 'Password must be at least 6 characters.'; alertEl.className = 'alert-box error'; return; }
+        form.append('password', pw);
+        url = 'api/students.php?action=add';
+      }
+
+      const res = await fetch(url, { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.success) { closeModal(); renderTable(); }
+      else { alertEl.textContent = data.error || 'Save failed.'; alertEl.className = 'alert-box error'; }
+    }
+
+    // ── DELETE ───────────────────────────────────────────────
+    async function deleteStudent(id) {
+      if (!confirm(`Delete student ${id}? This cannot be undone.`)) return;
+      const form = new FormData(); form.append('id', id);
+      await fetch('api/students.php?action=delete', { method: 'POST', body: form });
+      renderTable();
+    }
+
+    // ── RESET ALL SESSIONS ───────────────────────────────────
+    async function resetAllSessions() {
+      if (!confirm('Reset all students to 30 sessions?')) return;
+      await fetch('api/students.php?action=reset_sessions', { method: 'POST' });
+      renderTable();
+    }
+
+    // ── LOGOUT ───────────────────────────────────────────────
+    document.getElementById('logout-btn').addEventListener('click', async e => {
+      e.preventDefault();
+      await fetch('api/auth.php?action=logout');
+      window.location.href = 'index.html';
+    });
+
+    renderTable();
+
+    // ── CSV IMPORT ─────────────────────────────────────────
+    let csvParsedRows = [];
+
+    function openImportModal() {
+      csvParsedRows = [];
+      document.getElementById('import-alert').className = 'alert-box';
+      document.getElementById('import-preview').style.display = 'none';
+      document.getElementById('import-progress').style.display = 'none';
+      document.getElementById('import-submit-btn').disabled = true;
+      document.getElementById('csv-file-input').value = '';
+      document.getElementById('drop-zone').innerHTML = `<span class="dz-icon">📄</span><strong>Click to browse</strong> or drag &amp; drop your CSV file here<div class="dz-hint">Required columns: id, firstname, lastname, email, password &nbsp;|&nbsp; Optional: middlename, course, year_level, address, sessions_left</div>`;
+      document.getElementById('import-modal').classList.add('open');
+    }
+
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.remove('open');
+    }
+
+    // Drag-and-drop
+    const dz = document.getElementById('drop-zone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if (f) handleFileSelect(f); });
+
+    function handleFileSelect(file) {
+      if (!file || !file.name.endsWith('.csv')) {
+        showImportAlert('Please select a valid .csv file.', 'error'); return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => parseCSV(e.target.result, file.name);
+      reader.readAsText(file);
+    }
+
+    function parseCSV(text, filename) {
+      const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) { showImportAlert('CSV must have a header row and at least one data row.', 'error'); return; }
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/"/g, ''));
+      const required = ['id','firstname','lastname','email','password'];
+      const missing = required.filter(r => !headers.includes(r));
+      if (missing.length) { showImportAlert(`Missing required columns: ${missing.join(', ')}`, 'error'); return; }
+
+      csvParsedRows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const vals = splitCSVLine(lines[i]);
+        if (vals.length < headers.length) continue;
+        const row = {};
+        headers.forEach((h, idx) => row[h] = (vals[idx] || '').trim());
+        csvParsedRows.push(row);
+      }
+
+      if (!csvParsedRows.length) { showImportAlert('No valid data rows found.', 'error'); return; }
+
+      const preview = document.getElementById('import-preview');
+      document.getElementById('import-preview-head').innerHTML = headers.map(h => `<th>${h}</th>`).join('');
+      document.getElementById('import-preview-body').innerHTML = csvParsedRows.slice(0, 10).map(row =>
+        `<tr>${headers.map(h => `<td>${row[h] || ''}</td>`).join('')}</tr>`
+      ).join('');
+      preview.style.display = 'block';
+
+      document.getElementById('drop-zone').innerHTML = `<span class="dz-icon">✅</span><strong>${filename}</strong> — ${csvParsedRows.length} row(s) ready<div class="dz-hint">Click here to choose a different file</div>`;
+      document.getElementById('import-submit-btn').disabled = false;
+      document.getElementById('import-alert').className = 'alert-box';
+    }
+
+    function splitCSVLine(line) {
+      const result = []; let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') { inQ = !inQ; }
+        else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
+        else { cur += c; }
+      }
+      result.push(cur); return result;
+    }
+
+    async function submitImport() {
+      if (!csvParsedRows.length) return;
+      const btn = document.getElementById('import-submit-btn');
+      btn.disabled = true;
+      const prog = document.getElementById('import-progress');
+      const bar  = document.getElementById('import-progress-bar');
+      const lbl  = document.getElementById('import-progress-label');
+      prog.style.display = 'block';
+
+      let success = 0, failed = 0, skipped = 0;
+      const errors = [];
+
+      for (let i = 0; i < csvParsedRows.length; i++) {
+        const row = csvParsedRows[i];
+        lbl.textContent = `Importing… ${i + 1} / ${csvParsedRows.length}`;
+        bar.style.width = ((i + 1) / csvParsedRows.length * 100) + '%';
+
+        const form = new FormData();
+        form.append('id',        row.id || '');
+        form.append('firstname', row.firstname || '');
+        form.append('lastname',  row.lastname || '');
+        form.append('middlename',row.middlename || '');
+        form.append('course',    row.course || 'BSIT');
+        form.append('level',     row.year_level || '1');
+        form.append('email',     row.email || '');
+        form.append('address',   row.address || '');
+        form.append('password',  row.password || '');
+        form.append('sessions',  row.sessions_left || '30');
+
+        try {
+          const res  = await fetch('api/students.php?action=add', { method: 'POST', body: form });
+          const data = await res.json();
+          if (data.success) { success++; }
+          else if (data.error && data.error.includes('already exists')) { skipped++; }
+          else { failed++; errors.push(`Row ${i + 1} (${row.id}): ${data.error}`); }
+        } catch(e) { failed++; errors.push(`Row ${i + 1}: Network error`); }
+      }
+
+      lbl.textContent = `Done — ${success} added, ${skipped} skipped (duplicate), ${failed} failed.`;
+      bar.style.width = '100%';
+
+      if (errors.length) {
+        showImportAlert(`Import complete with errors:\n${errors.slice(0,5).join('\n')}${errors.length > 5 ? `\n…and ${errors.length-5} more` : ''}`, 'error');
+      } else {
+        showImportAlert(`✓ Successfully imported ${success} student(s)! ${skipped ? skipped + ' duplicate(s) skipped.' : ''}`, 'success');
+      }
+
+      csvParsedRows = [];
+      renderTable();
+    }
+
+    function showImportAlert(msg, type) {
+      const el = document.getElementById('import-alert');
+      el.textContent = msg;
+      el.className = 'alert-box ' + type;
+    }
+
+    function downloadTemplate() {
+      const csv = 'id,firstname,lastname,middlename,course,year_level,email,address,password,sessions_left\n2024001,Juan,Dela Cruz,,BSIT,1,juan@email.com,,password123,30\n2024002,Maria,Santos,Reyes,BSCS,2,maria@email.com,Cebu,password123,30';
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'students_import_template.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    (function() {
+      async function loadAdminNotif() {
+        try {
+          var res  = await fetch('api/sitins.php?action=pending_list');
+          var data = await res.json();
+          if (!data.success) return;
+          var pending = data.data || [];
+          var badge = document.getElementById('admin-notif-badge');
+          var list  = document.getElementById('admin-notif-list');
+          var count = document.getElementById('admin-notif-count');
+          if (!badge) return;
+          if (pending.length > 0) { badge.textContent = pending.length > 9 ? '9+' : pending.length; badge.classList.add('show'); }
+          else { badge.classList.remove('show'); }
+          if (count) count.textContent = pending.length + ' pending';
+          if (!pending.length) { list.innerHTML = '<div class=admin-notif-empty>No pending reservations</div>'; return; }
+          list.innerHTML = pending.map(function(r) {
+            var s = Math.floor((Date.now() - new Date(r.time_in)) / 1000);
+            var ago = s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+'h ago':new Date(r.time_in).toLocaleDateString();
+            var sn = (r.student_name||'').replace(/'/g, '');
+            var pc = r.pc_number || '?';
+            return '<div class=admin-notif-item><div class=admin-notif-body><strong>' + r.student_name + ' &mdash; PC ' + pc + '</strong><span>' + r.lab + ' &middot; ' + r.purpose + '</span><span style=display:block;margin-top:2px>' + ago + '</span><a href=admin-reservations.html style=display:inline-block;margin-top:5px;background:#1a3a6b;color:#fff;padding:3px 10px;border-radius:5px;font-size:11px;font-weight:700;text-decoration:none>Manage</a></div></div>';
+          }).join('');
+        } catch(e) {}
+      }
+      document.addEventListener('DOMContentLoaded', function() {
+        loadAdminNotif();
+        setInterval(loadAdminNotif, 5000);
+        var btn = document.getElementById('admin-notif-btn');
+        if (btn) {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.getElementById('admin-notif-panel').classList.toggle('open');
+          });
+          document.addEventListener('click', function(e) {
+            var w = document.getElementById('admin-notif-wrap');
+            if (w && !w.contains(e.target)) document.getElementById('admin-notif-panel').classList.remove('open');
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>

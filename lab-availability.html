@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lab Availability – CCS Sit-in Monitoring</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link href="assets/theme.css" rel="stylesheet" />
+  <script src="assets/theme.js"></script>
+  <style>
+    :root{--navy:#1a3a6b;--navy-dark:#0f2557;--gold:#c9a227;--gold-light:#e8c547;--white:#fff;--off-white:#f4f6fb;--gray-100:#eef1f7;--gray-200:#dde2ef;--gray-400:#9aa3bb;--gray-600:#4a5578;--gray-800:#1e2642;--green:#10b981;--green-light:#d1fae5;--red:#ef4444;--red-light:#fee2e2;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:var(--off-white);min-height:100vh;}
+    /* NAVBAR */
+    .navbar{background:var(--navy-dark);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:50px;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:100;}
+    .nav-brand{font-size:14px;font-weight:600;color:#fff;}
+    .nav-links{display:flex;align-items:center;gap:4px;}
+    .nav-links a{color:rgba(255,255,255,0.85);text-decoration:none;font-size:13.5px;padding:5px 11px;border-radius:5px;transition:all 0.2s;}
+    .nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(255,255,255,0.12);}
+    .nav-logout{background:var(--gold)!important;color:var(--navy-dark)!important;font-weight:700!important;}
+    .nav-logout:hover{background:var(--gold-light)!important;}
+    /* PAGE */
+    .page{max-width:1300px;margin:0 auto;padding:28px 24px;}
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+    .page-title{font-family:'Playfair Display',serif;font-size:28px;color:var(--navy-dark);}
+    .page-subtitle{font-size:13px;color:var(--gray-400);margin-top:2px;}
+    .refresh-btn{background:var(--off-white);border:1.5px solid var(--gray-200);color:var(--gray-800);padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all 0.2s;}
+    .refresh-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+    /* LEGEND */
+    .legend{display:flex;gap:20px;margin-bottom:20px;flex-wrap:wrap;}
+    .legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--gray-600);}
+    .legend-dot{width:14px;height:14px;border-radius:3px;}
+    /* LABS GRID */
+    .labs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:22px;}
+    .lab-card{background:var(--white);border-radius:14px;border:1px solid var(--gray-200);box-shadow:0 4px 16px rgba(15,37,87,0.07);overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;}
+    .lab-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(15,37,87,0.13);}
+    .lab-header{background:var(--navy-dark);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+    .lab-name{font-size:16px;font-weight:700;color:#fff;}
+    .lab-badge{padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;}
+    .lab-badge.open{background:#d1fae5;color:#065f46;}
+    .lab-badge.full{background:#fee2e2;color:#991b1b;}
+    .lab-badge.busy{background:#fef3c7;color:#92400e;}
+    .lab-body{padding:16px 18px;}
+    /* Bar */
+    .lab-counts{display:flex;justify-content:space-between;font-size:12px;color:var(--gray-600);margin-bottom:6px;}
+    .lab-counts strong{color:var(--gray-800);}
+    .occ-bar{height:8px;background:var(--gray-100);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+    .occ-fill{height:100%;border-radius:10px;transition:width 0.6s ease;background:linear-gradient(90deg,var(--green),#34d399);}
+    .occ-fill.busy{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+    .occ-fill.full{background:linear-gradient(90deg,var(--red),#f87171);}
+    /* Seat grid */
+    .seat-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:16px;}
+    .seat{width:100%;aspect-ratio:1;border-radius:4px;transition:transform 0.15s;}
+    .seat.available{background:var(--green-light);border:1px solid #6ee7b7;}
+    .seat.available:hover{transform:scale(1.15);background:#a7f3d0;}
+    .seat.occupied{background:var(--navy);border:1px solid #1a3a6b;cursor:not-allowed;}
+    .seat.occupied:hover{transform:none;}
+    /* Actions */
+    .lab-actions{display:flex;gap:10px;}
+    .btn-reserve{flex:1;background:linear-gradient(135deg,var(--navy-dark),var(--navy));color:#fff;border:none;padding:11px 0;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .btn-reserve:hover{background:linear-gradient(135deg,#07173d,var(--navy-dark));transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,37,87,0.3);}
+    .btn-reserve:disabled{opacity:0.45;cursor:not-allowed;transform:none;box-shadow:none;}
+    /* MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,50,0.55);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+    .modal-overlay.open{display:flex;}
+    .modal{background:#fff;border-radius:18px;width:460px;max-width:95vw;box-shadow:0 24px 72px rgba(15,37,87,0.3);overflow:hidden;animation:slideUp 0.3s ease both;}
+    @keyframes slideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+    .modal-head{background:var(--navy-dark);padding:18px 22px;border-bottom:3px solid var(--gold);display:flex;align-items:center;justify-content:space-between;}
+    .modal-head h3{color:#fff;font-size:16px;font-weight:700;}
+    .modal-close{background:none;border:none;color:rgba(255,255,255,0.7);font-size:22px;cursor:pointer;line-height:1;}
+    .modal-close:hover{color:#fff;}
+    .modal-body{padding:22px;}
+    .lab-tag{display:inline-block;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+    .form-row{margin-bottom:14px;}
+    .form-row label{display:block;font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:5px;}
+    .form-row select,.form-row input{width:100%;padding:10px 13px;border:1.5px solid var(--gray-200);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;color:var(--gray-800);background:#fff;transition:border-color 0.2s,box-shadow 0.2s;}
+    .form-row select:focus,.form-row input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(26,58,107,0.1);}
+    .modal-alert{padding:10px 13px;border-radius:7px;font-size:13px;margin-bottom:12px;display:none;}
+    .modal-actions{display:flex;gap:10px;margin-top:18px;}
+    .btn-cancel{padding:11px 20px;background:#fff;border:1.5px solid var(--gray-200);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;color:var(--gray-600);}
+    .btn-cancel:hover{background:var(--gray-100);}
+    .btn-confirm{flex:1;padding:11px 0;background:linear-gradient(135deg,var(--navy-dark),var(--navy));color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .btn-confirm:hover{background:linear-gradient(135deg,#07173d,var(--navy-dark));}
+    /* TOAST */
+    .toast{position:fixed;bottom:28px;right:28px;background:var(--navy-dark);color:#fff;padding:13px 22px;border-radius:10px;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(15,37,87,0.3);border-left:4px solid var(--gold);opacity:0;transform:translateY(14px);transition:all 0.35s;z-index:999;pointer-events:none;}
+    .toast.show{opacity:1;transform:translateY(0);}
+    /* Loading */
+    .loading{text-align:center;padding:60px 20px;color:var(--gray-400);}
+    .spinner{width:36px;height:36px;border:3px solid var(--gray-200);border-top-color:var(--navy);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-brand">CCS Sit-in Monitoring System</div>
+  <div class="nav-links">
+    <a href="dashboard.html">Home</a>
+    <a href="software-list.html">Software</a>
+    <a href="lab-availability.html" class="active">Lab Availability</a>
+    <a href="#" id="logout-btn" class="nav-logout">Log out</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">🖥️ Lab Availability</h1>
+      <p class="page-subtitle">Real-time seat status across all CCS computer laboratories</p>
+    </div>
+    <button class="refresh-btn" onclick="loadLabs()">
+      🔄 Refresh
+    </button>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#d1fae5;border:1px solid #6ee7b7;"></div> Available seat</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1a3a6b;border:1px solid #1a3a6b;"></div> Occupied seat</div>
+  </div>
+
+  <div id="labs-container">
+    <div class="loading">
+      <div class="spinner"></div>
+      Loading lab data…
+    </div>
+  </div>
+</div>
+
+<!-- RESERVE MODAL -->
+<div class="modal-overlay" id="reserve-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>💺 Request Sit-in</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="lab-tag" id="modal-lab-tag">Lab 524</div>
+      <div class="modal-alert" id="modal-alert"></div>
+      <div class="form-row">
+        <label>Purpose *</label>
+        <select id="reserve-purpose">
+          <option value="">Select purpose…</option>
+          <option>C Programming</option>
+          <option>Java Programming</option>
+          <option>Systems Research</option>
+          <option>Database</option>
+          <option>Web Development</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-confirm" id="confirm-reserve-btn" onclick="submitReserve()">✅ Confirm Sit-in</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── AUTH GUARD ────────────────────────────────────────────
+  let currentUser = null;
+  (async () => {
+    const res  = await fetch('api/auth.php?action=check');
+    const data = await res.json();
+    if (!data.success || data.role !== 'student') {
+      window.location.href = 'index.html'; return;
+    }
+    currentUser = data.user;
+  })();
+
+  document.getElementById('logout-btn').addEventListener('click', async e => {
+    e.preventDefault();
+    await fetch('api/auth.php?action=logout');
+    window.location.href = 'index.html';
+  });
+
+  // ── LOAD LABS ─────────────────────────────────────────────
+  async function loadLabs() {
+    document.getElementById('labs-container').innerHTML = '<div class="loading"><div class="spinner"></div>Loading lab data…</div>';
+    const res  = await fetch('api/sitins.php?action=lab_status');
+    const data = await res.json();
+    if (!data.success) { document.getElementById('labs-container').innerHTML = '<div class="loading">Failed to load lab data.</div>'; return; }
+    renderLabs(data.labs);
+  }
+
+  function renderLabs(labs) {
+    const grid = document.createElement('div');
+    grid.className = 'labs-grid';
+
+    labs.forEach(lab => {
+      const pct      = lab.capacity > 0 ? (lab.active / lab.capacity) * 100 : 0;
+      const isFull   = lab.available === 0;
+      const isBusy   = pct >= 70 && !isFull;
+      const badgeTxt = isFull ? 'FULL' : isBusy ? 'BUSY' : 'OPEN';
+      const badgeCls = isFull ? 'full' : isBusy ? 'busy' : 'open';
+      const fillCls  = isFull ? 'full' : isBusy ? 'busy' : '';
+
+      // Build seat grid (30 seats)
+      let seatHTML = '';
+      for (let i = 1; i <= lab.capacity; i++) {
+        const cls = i <= lab.active ? 'seat occupied' : 'seat available';
+        const title = i <= lab.active ? `Seat ${i} – Occupied` : `Seat ${i} – Available`;
+        seatHTML += `<div class="${cls}" title="${title}"></div>`;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'lab-card';
+      card.innerHTML = `
+        <div class="lab-header">
+          <span class="lab-name">🖥️ ${lab.name}</span>
+          <span class="lab-badge ${badgeCls}">${badgeTxt}</span>
+        </div>
+        <div class="lab-body">
+          <div class="lab-counts">
+            <span>👤 <strong>${lab.active}</strong> occupied</span>
+            <span>✅ <strong>${lab.available}</strong> available</span>
+            <span>📊 <strong>${lab.capacity}</strong> total seats</span>
+          </div>
+          <div class="occ-bar">
+            <div class="occ-fill ${fillCls}" style="width:${pct.toFixed(1)}%"></div>
+          </div>
+          <div class="seat-grid">${seatHTML}</div>
+          <div class="lab-actions">
+            <button class="btn-reserve" onclick="openReserve('${lab.name}')" ${isFull ? 'disabled' : ''}>
+              ${isFull ? '🚫 No Seats Available' : '➕ Request Sit-in'}
+            </button>
+          </div>
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('labs-container').innerHTML = '';
+    document.getElementById('labs-container').appendChild(grid);
+  }
+
+  // ── RESERVE MODAL ─────────────────────────────────────────
+  let selectedLab = '';
+
+  function openReserve(labName) {
+    selectedLab = labName;
+    document.getElementById('modal-lab-tag').textContent = labName;
+    document.getElementById('reserve-purpose').value = '';
+    const al = document.getElementById('modal-alert');
+    al.style.display = 'none';
+    document.getElementById('reserve-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('reserve-modal').classList.remove('open');
+  }
+
+  async function submitReserve() {
+    const purpose = document.getElementById('reserve-purpose').value;
+    const al = document.getElementById('modal-alert');
+    const showAl = (msg, type) => {
+      al.textContent = msg;
+      al.style.display = 'block';
+      al.style.background = type === 'error' ? '#fee2e2' : '#d1fae5';
+      al.style.color      = type === 'error' ? '#991b1b' : '#065f46';
+      al.style.border     = type === 'error' ? '1px solid #fca5a5' : '1px solid #6ee7b7';
+    };
+
+    if (!purpose) { showAl('Please select a purpose.', 'error'); return; }
+    if (!currentUser) { showAl('Session expired. Please log in again.', 'error'); return; }
+
+    const btn = document.getElementById('confirm-reserve-btn');
+    btn.disabled = true; btn.textContent = 'Registering…';
+
+    const form = new FormData();
+    form.append('student_id', currentUser.id);
+    form.append('purpose',    purpose);
+    form.append('lab',        selectedLab);
+
+    const res  = await fetch('api/sitins.php?action=register_self', { method: 'POST', body: form });
+    const data = await res.json();
+    btn.disabled = false; btn.textContent = '✅ Confirm Sit-in';
+
+    if (data.success) {
+      closeModal();
+      showToast('✅ Sit-in registered for ' + selectedLab + '!');
+      loadLabs();
+    } else {
+      showAl(data.error || 'Registration failed.', 'error');
+    }
+  }
+
+  // ── TOAST ─────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ── INIT ─────────────────────────────────────────────────
+  loadLabs();
+  setInterval(loadLabs, 30000); // auto-refresh every 30s
+</script>
+</body>
+</html>
